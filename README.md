@@ -1,44 +1,44 @@
-# CineClub · Catálogo de películas con asistente de IA local
+﻿# CineClub Â· CatÃ¡logo de pelÃ­culas con asistente de IA local
 
-Aplicación web construida con **Vue 3 (Composition API, `<script setup>`) + Vite** para gestionar un catálogo personal de películas y conversar con un asistente experto en cine que se ejecuta localmente mediante **Ollama**.
+AplicaciÃ³n web construida con **Vue 3 (Composition API, `<script setup>`) + Vite** para gestionar un catÃ¡logo personal de pelÃ­culas y conversar con un asistente experto en cine que se ejecuta localmente mediante **Ollama**.
 
-La interfaz está íntegramente en español. Los datos del catálogo se guardan en el navegador (`localStorage`) y las peticiones a la IA se envían directamente desde el navegador a Ollama, sin backend intermedio.
+La interfaz estÃ¡ Ã­ntegramente en espaÃ±ol. Los datos del catÃ¡logo se guardan en el navegador (`localStorage`) y las peticiones a la IA se envÃ­an directamente desde el navegador a Ollama, sin backend intermedio.
 
 ## Funcionalidades
 
-- **CRUD completo de películas**: agregar, editar y eliminar (con confirmación).
-- **Búsqueda por título** (insensible a mayúsculas y tildes) y **filtro por género** (se construye con los géneros presentes en el catálogo).
-- **Validación del formulario**: campos obligatorios, año entero entre 1888 y el año actual, calificación entera de 1 a 5 y URL de póster opcional con formato válido (`http://` o `https://`).
-- **Resumen del catálogo**: total de películas, cantidad de géneros y nota media.
-- **Tarjetas con póster**: imagen opcional con recarga diferida y marcador visual de reserva si no hay póster o la URL falla.
-- **Asistente de cine con Ollama**: chat con historial, indicador «Pensando...», manejo de errores y botón «Limpiar chat». El catálogo completo se envía como contexto en cada consulta.
-- **Describir con IA**: genera una sinopsis breve en español a partir del título y el año directamente en el formulario.
-- **Persistencia local**: el catálogo se guarda automáticamente en `localStorage` (clave `catalogo-peliculas:peliculas`). En la primera visita se cargan cuatro películas de ejemplo.
-- **Tema claro y oscuro** automáticos según la preferencia del sistema, con paleta basada en variables CSS.
+- **CRUD completo de pelÃ­culas**: agregar, editar y eliminar (con confirmaciÃ³n).
+- **BÃºsqueda por tÃ­tulo** (insensible a mayÃºsculas y tildes) y **filtro por gÃ©nero** (se construye con los gÃ©neros presentes en el catÃ¡logo).
+- **ValidaciÃ³n del formulario**: campos obligatorios, aÃ±o entero entre 1888 y el aÃ±o actual, calificaciÃ³n entera de 1 a 5 y URL de pÃ³ster opcional con formato vÃ¡lido (`http://` o `https://`).
+- **Resumen del catÃ¡logo**: total de pelÃ­culas, cantidad de gÃ©neros y nota media.
+- **Tarjetas con pÃ³ster**: imagen opcional con recarga diferida y marcador visual de reserva si no hay pÃ³ster o la URL falla.
+- **Asistente de cine con Ollama**: chat con historial, indicador Â«Pensando...Â», manejo de errores y botÃ³n Â«Limpiar chatÂ». El catÃ¡logo completo se envÃ­a como contexto en cada consulta.
+- **Describir con IA**: genera una sinopsis breve en espaÃ±ol a partir del tÃ­tulo y el aÃ±o directamente en el formulario.
+- **Persistencia local**: el catÃ¡logo se guarda automÃ¡ticamente en `localStorage` (clave `catalogo-peliculas:peliculas`). En la primera visita se cargan cuatro pelÃ­culas de ejemplo.
+- **Tema claro y oscuro** automÃ¡ticos segÃºn la preferencia del sistema, con paleta basada en variables CSS.
 
 ## Modelo de datos
 
-Cada película tiene la siguiente forma:
+Cada pelÃ­cula tiene la siguiente forma:
 
-| Campo | Tipo | Descripción |
+| Campo | Tipo | DescripciÃ³n |
 | --- | --- | --- |
-| `id` | `string` | Identificador único generado automáticamente. |
-| `titulo` | `string` | Título de la película (obligatorio, máx. 120 caracteres). |
-| `director` | `string` | Persona que dirige (obligatorio, máx. 100 caracteres). |
-| `anio` | `number` | Año de estreno (obligatorio, entero entre 1888 y el año actual). |
-| `genero` | `string` | Género libre con sugerencias (obligatorio, máx. 40 caracteres). |
+| `id` | `string` | Identificador Ãºnico generado automÃ¡ticamente. |
+| `titulo` | `string` | TÃ­tulo de la pelÃ­cula (obligatorio, mÃ¡x. 120 caracteres). |
+| `director` | `string` | Persona que dirige (obligatorio, mÃ¡x. 100 caracteres). |
+| `anio` | `number` | AÃ±o de estreno (obligatorio, entero entre 1888 y el aÃ±o actual). |
+| `genero` | `string` | GÃ©nero libre con sugerencias (obligatorio, mÃ¡x. 40 caracteres). |
 | `calificacion` | `number` | Entero de 1 a 5 (obligatorio). |
-| `sinopsis` | `string` | Resumen de la trama (obligatorio, máx. 1000 caracteres). |
-| `poster` | `string` | URL opcional de la imagen del póster; cadena vacía si no se indica. |
+| `sinopsis` | `string` | Resumen de la trama (obligatorio, mÃ¡x. 1000 caracteres). |
+| `poster` | `string` | URL opcional de la imagen del pÃ³ster; cadena vacÃ­a si no se indica. |
 
 ## Requisitos
 
-- **Node.js** `^20.19.0` o `>=22.12.0` (requisito de Vite 8; se recomienda una versión LTS reciente, por ejemplo Node 22).
+- **Node.js** `^20.19.0` o `>=22.12.0` (requisito de Vite 8; se recomienda una versiÃ³n LTS reciente, por ejemplo Node 22).
 - **npm** (incluido con Node.js).
-- **Ollama** instalado y disponible en el puerto `11434` (solo necesario para el chat y el botón «Describir con IA»; el catálogo funciona sin Ollama).
+- **Ollama** instalado y disponible en el puerto `11434` (solo necesario para el chat y el botÃ³n Â«Describir con IAÂ»; el catÃ¡logo funciona sin Ollama).
 - **Modelo de Ollama descargado**. El valor por defecto es `qwen2.5-coder:1.5b`, pero puedes usar cualquier modelo de chat disponible en Ollama cambiando `VITE_OLLAMA_MODEL`.
 
-## Instalación
+## InstalaciÃ³n
 
 ```bash
 # 1. Entra al directorio del proyecto
@@ -51,24 +51,24 @@ npm install
 cp .env.example .env
 ```
 
-El archivo `.env` es opcional: si no existe, la aplicación usa el modelo `qwen2.5-coder:1.5b` y el endpoint de Ollama se elige automáticamente (directo en `localhost` o mediante el proxy de Vite si entras por la IP de la red local).
+El archivo `.env` es opcional: si no existe, la aplicaciÃ³n usa el modelo `qwen2.5-coder:1.5b` y el endpoint de Ollama se elige automÃ¡ticamente (directo en `localhost` o mediante el proxy de Vite si entras por la IP de la red local).
 
 ## Ejecutar Ollama
 
-Si Ollama no está corriendo como servicio del sistema, inícialo en una terminal:
+Si Ollama no estÃ¡ corriendo como servicio del sistema, inÃ­cialo en una terminal:
 
 ```bash
 ollama serve
 ```
 
-En otra terminal, descarga el modelo (solo la primera vez) y comprueba que está disponible:
+En otra terminal, descarga el modelo (solo la primera vez) y comprueba que estÃ¡ disponible:
 
 ```bash
 ollama pull qwen2.5-coder:1.5b
 ollama list
 ```
 
-Si cambias de modelo en `.env`, descarga también ese modelo:
+Si cambias de modelo en `.env`, descarga tambiÃ©n ese modelo:
 
 ```bash
 ollama pull <modelo>
@@ -76,24 +76,24 @@ ollama pull <modelo>
 
 ### Acceso desde otros dispositivos y CORS (`OLLAMA_ORIGINS`)
 
-`vite.config.js` configura Vite para escuchar en todas las interfaces (`host: true`), así que la app es accesible desde la red local, por ejemplo en **http://172.25.4.240:5173** (o desde `http://localhost:5173` en la misma máquina).
+`vite.config.js` configura Vite para escuchar en todas las interfaces (`host: true`), asÃ­ que la app es accesible desde la red local, por ejemplo en **http://172.25.4.240:8080** (o desde `http://localhost:8080` en la misma mÃ¡quina).
 
-- **Si entras por `localhost`**, el navegador llama directamente a `http://localhost:11434/api/chat`. Las versiones recientes de Ollama suelen permitir orígenes `localhost`/`127.0.0.1` por defecto; si el navegador bloquea la petición (error de conexión/CORS en el chat), inicia Ollama indicando el origen:
+- **Si entras por `localhost`**, el navegador llama directamente a `http://localhost:11434/api/chat`. Las versiones recientes de Ollama suelen permitir orÃ­genes `localhost`/`127.0.0.1` por defecto; si el navegador bloquea la peticiÃ³n (error de conexiÃ³n/CORS en el chat), inicia Ollama indicando el origen:
   ```bash
-  OLLAMA_ORIGINS="http://localhost:5173,http://127.0.0.1:5173" ollama serve
+  OLLAMA_ORIGINS="http://localhost:8080,http://127.0.0.1:8080" ollama serve
   ```
-- **Si entras por la IP de la red local** (como `http://172.25.4.240:5173`), la app usa el proxy `/ollama` de Vite, que reenvía a Ollama en `127.0.0.1:11434` desde el propio servidor Vite. Por eso el chat funciona aunque Ollama solo escuche en localhost y sin configurar CORS. Este proxy está activo en `npm run dev` y `npm run preview`; si sirves `dist/` con otro servidor, define `VITE_OLLAMA_URL` apuntando a Ollama.
-- Si quieres que un navegador llame **directamente** a Ollama por la IP (sin proxy), tendrías que exponer Ollama con `OLLAMA_HOST=0.0.0.0:11434`, definir `VITE_OLLAMA_URL=http://172.25.4.240:11434/api/chat` en `.env` y añadir el origen a CORS:
+- **Si entras por la IP de la red local** (como `http://172.25.4.240:8080`), la app usa el proxy `/ollama` de Vite, que reenvÃ­a a Ollama en `127.0.0.1:11434` desde el propio servidor Vite. Por eso el chat funciona aunque Ollama solo escuche en localhost y sin configurar CORS. Este proxy estÃ¡ activo en `npm run dev` y `npm run preview`; si sirves `dist/` con otro servidor, define `VITE_OLLAMA_URL` apuntando a Ollama.
+- Si quieres que un navegador llame **directamente** a Ollama por la IP (sin proxy), tendrÃ­as que exponer Ollama con `OLLAMA_HOST=0.0.0.0:11434`, definir `VITE_OLLAMA_URL=http://172.25.4.240:11434/api/chat` en `.env` y aÃ±adir el origen a CORS:
   ```bash
-  OLLAMA_ORIGINS="http://localhost:5173,http://172.25.4.240:5173" OLLAMA_HOST=0.0.0.0:11434 ollama serve
+  OLLAMA_ORIGINS="http://localhost:8080,http://172.25.4.240:8080" OLLAMA_HOST=0.0.0.0:11434 ollama serve
   ```
-  No es necesario con la configuración actual; el proxy evita exponer Ollama a la red.
-- Si Vite usa otro puerto, añade ese origen exacto. Si Ollama ya estaba corriendo, detenlo y vuelve a iniciarlo con la variable, o reinicia el servicio de Ollama.
-- En macOS con la app de Ollama: `launchctl setenv OLLAMA_ORIGINS "http://localhost:5173,http://127.0.0.1:5173"` y reinicia la aplicación.
-- En Linux con el servicio systemd: `sudo systemctl edit ollama` y añade `Environment="OLLAMA_ORIGINS=http://localhost:5173,http://127.0.0.1:5173"`, seguido de `sudo systemctl restart ollama`.
-- Evita usar `OLLAMA_ORIGINS="*"` salvo que sea imprescindible; es más seguro permitir solo el origen de tu app.
+  No es necesario con la configuraciÃ³n actual; el proxy evita exponer Ollama a la red.
+- Si Vite usa otro puerto, aÃ±ade ese origen exacto. Si Ollama ya estaba corriendo, detenlo y vuelve a iniciarlo con la variable, o reinicia el servicio de Ollama.
+- En macOS con la app de Ollama: `launchctl setenv OLLAMA_ORIGINS "http://localhost:8080,http://127.0.0.1:8080"` y reinicia la aplicaciÃ³n.
+- En Linux con el servicio systemd: `sudo systemctl edit ollama` y aÃ±ade `Environment="OLLAMA_ORIGINS=http://localhost:8080,http://127.0.0.1:8080"`, seguido de `sudo systemctl restart ollama`.
+- Evita usar `OLLAMA_ORIGINS="*"` salvo que sea imprescindible; es mÃ¡s seguro permitir solo el origen de tu app.
 
-## Ejecutar la aplicación
+## Ejecutar la aplicaciÃ³n
 
 Con Ollama en marcha (para la IA), inicia el servidor de desarrollo de Vite:
 
@@ -101,69 +101,69 @@ Con Ollama en marcha (para la IA), inicia el servidor de desarrollo de Vite:
 npm run dev
 ```
 
-Abre la URL que muestre Vite. Normalmente verás dos:
+Abre la URL que muestre Vite. Normalmente verÃ¡s dos:
 
-- **Local:** `http://localhost:5173` (desde esta misma máquina).
-- **Network:** `http://172.25.4.240:5173` (desde esta máquina o desde otro dispositivo de la red local; la IP puede variar según la red).
+- **Local:** `http://localhost:8080` (desde esta misma mÃ¡quina).
+- **Network:** `http://172.25.4.240:8080` (desde esta mÃ¡quina o desde otro dispositivo de la red local; la IP puede variar segÃºn la red).
 
-No hace falta ningún backend adicional. Si la IP de la máquina cambia, Vite mostrará la nueva en la línea «Network»; para consultarla manualmente puedes usar `hostname -I`.
+No hace falta ningÃºn backend adicional. Si la IP de la mÃ¡quina cambia, Vite mostrarÃ¡ la nueva en la lÃ­nea Â«NetworkÂ»; para consultarla manualmente puedes usar `hostname -I`.
 
-Si Ollama no está iniciado, el catálogo, las búsquedas y el CRUD siguen funcionando; el chat y «Describir con IA» mostrarán un mensaje de error claro indicando cómo iniciar Ollama o descargar el modelo.
+Si Ollama no estÃ¡ iniciado, el catÃ¡logo, las bÃºsquedas y el CRUD siguen funcionando; el chat y Â«Describir con IAÂ» mostrarÃ¡n un mensaje de error claro indicando cÃ³mo iniciar Ollama o descargar el modelo.
 
 ## Variables de entorno
 
 Copia `.env.example` a `.env` y ajusta los valores:
 
-| Variable | Valor por defecto | Descripción |
+| Variable | Valor por defecto | DescripciÃ³n |
 | --- | --- | --- |
-| `VITE_OLLAMA_MODEL` | `qwen2.5-coder:1.5b` | Modelo de Ollama usado por el chat y por «Describir con IA». Debe estar descargado (`ollama pull <modelo>`). |
-| `VITE_OLLAMA_URL` | Automático (ver nota) | Endpoint de chat de Ollama. Si no se define: en `localhost` usa `http://localhost:11434/api/chat` y desde otros orígenes (como `http://172.25.4.240:5173`) usa el proxy `/ollama/api/chat` de Vite. Defínelo solo si Ollama está en otra dirección/puerto o sirves `dist/` con otro servidor. |
+| `VITE_OLLAMA_MODEL` | `qwen2.5-coder:1.5b` | Modelo de Ollama usado por el chat y por Â«Describir con IAÂ». Debe estar descargado (`ollama pull <modelo>`). |
+| `VITE_OLLAMA_URL` | AutomÃ¡tico (ver nota) | Endpoint de chat de Ollama. Si no se define: en `localhost` usa `http://localhost:11434/api/chat` y desde otros orÃ­genes (como `http://172.25.4.240:8080`) usa el proxy `/ollama/api/chat` de Vite. DefÃ­nelo solo si Ollama estÃ¡ en otra direcciÃ³n/puerto o sirves `dist/` con otro servidor. |
 
-> Las variables con prefijo `VITE_` se exponen en el código del cliente. No guardes secretos en ellas. Tras modificar `.env`, reinicia `npm run dev`.
+> Las variables con prefijo `VITE_` se exponen en el cÃ³digo del cliente. No guardes secretos en ellas. Tras modificar `.env`, reinicia `npm run dev`.
 
 ## Scripts disponibles
 
-| Comando | Descripción |
+| Comando | DescripciÃ³n |
 | --- | --- |
 | `npm run dev` | Inicia Vite en modo desarrollo con recarga en caliente. |
-| `npm run build` | Genera la compilación de producción en `dist/`. |
-| `npm run preview` | Sirve localmente la compilación de `dist/`. |
+| `npm run build` | Genera la compilaciÃ³n de producciÃ³n en `dist/`. |
+| `npm run preview` | Sirve localmente la compilaciÃ³n de `dist/`. |
 
 ## Estructura del proyecto
 
 ```text
 inventario-computacion/
-├── public/
-│   └── favicon.svg               # Icono de la aplicación
-├── src/
-│   ├── components/
-│   │   ├── ChatAsistente.vue     # Chat con Ollama: historial, estados y limpieza
-│   │   ├── Encabezado.vue        # Cabecera y estadísticas del catálogo
-│   │   ├── FormularioPelicula.vue# Alta/edición, validación y "Describir con IA"
-│   │   ├── ListaPeliculas.vue    # Grid responsive y estado vacío
-│   │   └── TarjetaPelicula.vue   # Tarjeta con póster, nota, sinopsis y acciones
-│   ├── composables/
-│   │   └── usePeliculas.js       # Modelo, datos de ejemplo, CRUD y localStorage
-│   ├── services/
-│   │   └── ollama.js             # Cliente de /api/chat, prompt de sistema y sinopsis
-│   ├── App.vue                   # Estado principal: búsqueda, filtro, edición y avisos
-│   ├── main.js                   # Punto de entrada de Vue
-│   └── style.css                 # Variables CSS, tema claro/oscuro y estilos base
-├── .env.example                  # Plantilla de variables de entorno
-├── .gitignore
-├── index.html
-├── package.json
-├── vite.config.js                # Vite en todas las interfaces + proxy /ollama
-├── docs/
-│   └── REGISTRO_OPENCODE.md      # Registro de fases, problemas y soluciones
-└── README.md
+â”œâ”€â”€ public/
+â”‚   â””â”€â”€ favicon.svg               # Icono de la aplicaciÃ³n
+â”œâ”€â”€ src/
+â”‚   â”œâ”€â”€ components/
+â”‚   â”‚   â”œâ”€â”€ ChatAsistente.vue     # Chat con Ollama: historial, estados y limpieza
+â”‚   â”‚   â”œâ”€â”€ Encabezado.vue        # Cabecera y estadÃ­sticas del catÃ¡logo
+â”‚   â”‚   â”œâ”€â”€ FormularioPelicula.vue# Alta/ediciÃ³n, validaciÃ³n y "Describir con IA"
+â”‚   â”‚   â”œâ”€â”€ ListaPeliculas.vue    # Grid responsive y estado vacÃ­o
+â”‚   â”‚   â””â”€â”€ TarjetaPelicula.vue   # Tarjeta con pÃ³ster, nota, sinopsis y acciones
+â”‚   â”œâ”€â”€ composables/
+â”‚   â”‚   â””â”€â”€ usePeliculas.js       # Modelo, datos de ejemplo, CRUD y localStorage
+â”‚   â”œâ”€â”€ services/
+â”‚   â”‚   â””â”€â”€ ollama.js             # Cliente de /api/chat, prompt de sistema y sinopsis
+â”‚   â”œâ”€â”€ App.vue                   # Estado principal: bÃºsqueda, filtro, ediciÃ³n y avisos
+â”‚   â”œâ”€â”€ main.js                   # Punto de entrada de Vue
+â”‚   â””â”€â”€ style.css                 # Variables CSS, tema claro/oscuro y estilos base
+â”œâ”€â”€ .env.example                  # Plantilla de variables de entorno
+â”œâ”€â”€ .gitignore
+â”œâ”€â”€ index.html
+â”œâ”€â”€ package.json
+â”œâ”€â”€ vite.config.js                # Vite en todas las interfaces + proxy /ollama
+â”œâ”€â”€ docs/
+â”‚   â””â”€â”€ REGISTRO_OPENCODE.md      # Registro de fases, problemas y soluciones
+â””â”€â”€ README.md
 ```
 
-> El directorio puede conservar el nombre histórico `inventario-computacion/`; el paquete npm ya se llama `catalogo-peliculas`.
+> El directorio puede conservar el nombre histÃ³rico `inventario-computacion/`; el paquete npm ya se llama `catalogo-peliculas`.
 
-## Integración con Ollama
+## IntegraciÃ³n con Ollama
 
-El servicio `src/services/ollama.js` envía peticiones `POST` a `http://localhost:11434/api/chat` (en `localhost`) o a `/ollama/api/chat` (a través del proxy de Vite cuando se entra por la IP de la red local), con este cuerpo:
+El servicio `src/services/ollama.js` envÃ­a peticiones `POST` a `http://localhost:11434/api/chat` (en `localhost`) o a `/ollama/api/chat` (a travÃ©s del proxy de Vite cuando se entra por la IP de la red local), con este cuerpo:
 
 ```json
 {
@@ -176,24 +176,24 @@ El servicio `src/services/ollama.js` envía peticiones `POST` a `http://localhos
 }
 ```
 
-- **Chat**: el mensaje de sistema usa el prompt «Eres un asistente experto en cine. Recomienda películas basándote en el catálogo del usuario y responde en español» y añade la lista actual de películas del catálogo (título, año, director, género, calificación y sinopsis recortada) junto con reglas para recomendar solo películas del catálogo. El historial de la conversación se envía en cada petición; la bienvenida local no se incluye.
-- **Describir con IA**: envía el título y el año a Ollama para redactar una sinopsis breve en español y rellena el campo «Sinopsis» del formulario. El botón se habilita cuando el título y un año válido están completos.
-- **Errores y tiempo de espera**: si Ollama no responde, el modelo no está descargado o se supera el tiempo máximo (120 s), se muestra un mensaje claro en la interfaz sin bloquear el resto de la aplicación.
+- **Chat**: el mensaje de sistema usa el prompt Â«Eres un asistente experto en cine. Recomienda pelÃ­culas basÃ¡ndote en el catÃ¡logo del usuario y responde en espaÃ±olÂ» y aÃ±ade la lista actual de pelÃ­culas del catÃ¡logo (tÃ­tulo, aÃ±o, director, gÃ©nero, calificaciÃ³n y sinopsis recortada) junto con reglas para recomendar solo pelÃ­culas del catÃ¡logo. El historial de la conversaciÃ³n se envÃ­a en cada peticiÃ³n; la bienvenida local no se incluye.
+- **Describir con IA**: envÃ­a el tÃ­tulo y el aÃ±o a Ollama para redactar una sinopsis breve en espaÃ±ol y rellena el campo Â«SinopsisÂ» del formulario. El botÃ³n se habilita cuando el tÃ­tulo y un aÃ±o vÃ¡lido estÃ¡n completos.
+- **Errores y tiempo de espera**: si Ollama no responde, el modelo no estÃ¡ descargado o se supera el tiempo mÃ¡ximo (120 s), se muestra un mensaje claro en la interfaz sin bloquear el resto de la aplicaciÃ³n.
 
-## Cómo se desarrolló
+## CÃ³mo se desarrollÃ³
 
-El proyecto se construyó de forma iterativa en seis fases con **OpenCode** como agente de programación en terminal. En esta sesión, OpenCode utilizó el modelo **DeepSeek V4.1 Flash 1214 Free** para leer el repositorio, proponer y aplicar los cambios, ejecutar `npm run build` después de cada fase y probar la aplicación en un navegador real.
+El proyecto se construyÃ³ de forma iterativa en seis fases con **OpenCode** como agente de programaciÃ³n en terminal. En esta sesiÃ³n, OpenCode utilizÃ³ el modelo **DeepSeek V4.1 Flash 1214 Free** para leer el repositorio, proponer y aplicar los cambios, ejecutar `npm run build` despuÃ©s de cada fase y probar la aplicaciÃ³n en un navegador real.
 
-La integración de IA de la aplicación se apoyó en **Ollama** como motor local. El modelo utilizado por defecto es **`qwen2.5-coder:1.5b`**, descargado con `ollama pull qwen2.5-coder:1.5b`; OpenCode lo consultó durante el desarrollo para validar el chat y el botón «Describir con IA». El modelo es configurable con `VITE_OLLAMA_MODEL`.
+La integraciÃ³n de IA de la aplicaciÃ³n se apoyÃ³ en **Ollama** como motor local. El modelo utilizado por defecto es **`qwen2.5-coder:1.5b`**, descargado con `ollama pull qwen2.5-coder:1.5b`; OpenCode lo consultÃ³ durante el desarrollo para validar el chat y el botÃ³n Â«Describir con IAÂ». El modelo es configurable con `VITE_OLLAMA_MODEL`.
 
-Las fases fueron: (1) migración del inventario a catálogo de películas, (2) integración con Ollama, (3) estilos, (4) revisión y pruebas, (5) README y (6) entrega y evidencia. El detalle de archivos, problemas y soluciones está en [`docs/REGISTRO_OPENCODE.md`](docs/REGISTRO_OPENCODE.md).
+Las fases fueron: (1) migraciÃ³n del inventario a catÃ¡logo de pelÃ­culas, (2) integraciÃ³n con Ollama, (3) estilos, (4) revisiÃ³n y pruebas, (5) README y (6) entrega y evidencia. El detalle de archivos, problemas y soluciones estÃ¡ en [`docs/REGISTRO_OPENCODE.md`](docs/REGISTRO_OPENCODE.md).
 
-> Nota sobre el modelo local: `qwen2.5-coder:1.5b` es un modelo pequeño y ligero; para respuestas más rápidas y precisas en recomendaciones y sinopsis se recomienda usar un modelo de chat más grande (por ejemplo `llama3.2:3b`) configurándolo en `.env`.
+> Nota sobre el modelo local: `qwen2.5-coder:1.5b` es un modelo pequeÃ±o y ligero; para respuestas mÃ¡s rÃ¡pidas y precisas en recomendaciones y sinopsis se recomienda usar un modelo de chat mÃ¡s grande (por ejemplo `llama3.2:3b`) configurÃ¡ndolo en `.env`.
 
-## Verificación
+## VerificaciÃ³n
 
 ```bash
 npm run build
 ```
 
-La compilación debe terminar sin errores y generar los archivos en `dist/`.
+La compilaciÃ³n debe terminar sin errores y generar los archivos en `dist/`.

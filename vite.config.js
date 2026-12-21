@@ -24,12 +24,14 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     host: true,
-    port: 5173,
+    port: 8080,
+    strictPort: true,
     proxy: proxyOllama,
   },
   preview: {
     host: true,
-    port: 4173,
+    port: 8080,
+    strictPort: true,
     proxy: proxyOllama,
   },
 })
