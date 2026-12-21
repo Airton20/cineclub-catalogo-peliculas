@@ -37,3 +37,23 @@
 - `npm run dev` → `VITE v8.4.2 ready`, `http://localhost:5173/` con HTTP 200.
 - Prueba de chat en navegador con Ollama activo (`qwen2.5-coder:1.5b`): la petición llega a `http://localhost:11434/api/chat`, el estado «Pensando...» desaparece y el asistente responde usando el catálogo; consola del navegador sin errores ni warnings.
 - `npm run build` → compilación de producción correcta en `dist/` (salida ignorada por Git).
+
+## Prompts usados y criterios de aceptación (reconstrucción por fase)
+
+> Nota de transparencia: estos prompts se reconstruyen a partir de las fases y resultados registrados arriba (no son una transcripción literal exportada del historial). Sirven como evidencia del encargo dado a OpenCode y del criterio aplicado para aceptar o rechazar cambios.
+
+| Fase | Prompt / encargo dado a OpenCode | Criterio de aceptación | Resultado / ajuste manual |
+|---|---|---|---|
+| 1. Migración y catálogo | "Migra este proyecto Vue (inventario) a un catálogo de películas en español. Debe tener CRUD (agregar/editar/eliminar con confirmación), búsqueda por título, filtro por género, validación de formulario y persistencia en localStorage. Usa componentes claros y Composition API." | `npm run build` sin errores; CRUD completo; validaciones; búsqueda/filtro funcionando; datos persisten en `localStorage`; sin backend Express. | Aceptado. Se eliminaron componentes/servicio/backend del inventario y se creó el modelo `usePeliculas`. |
+| 2. Integración Ollama | "Integra un asistente de cine con Ollama usando `POST /api/chat` (sin streaming). El modelo debe ser configurable por `.env` (`VITE_OLLAMA_MODEL`, por defecto `qwen2.5-coder:1.5b`). El chat debe enviar el catálogo como contexto, mostrar estado de carga, manejar errores y permitir limpiar el chat. Agrega también un botón 'Describir con IA' en el formulario." | Petición real a `/api/chat`; usa modelo configurable; manejo de carga/error/limpieza; catálogo como contexto; botón "Describir con IA" funcional; build sin errores. | Aceptado. Se añadió timeout, manejo de CORS/modelo no encontrado y control de respuestas obsoletas en sinopsis. |
+| 3. Estilos | "Mejora la UI con una identidad visual de cine coherente (claro/oscuro), tarjetas con póster, grid responsive y chat integrado, sin romper la lógica." | Estilos coherentes en claro/oscuro; responsive; sin regresiones de funcionalidad; build sin errores. | Aceptado. Se ajustaron variables CSS y estilos scoped por componente. |
+| 4. Revisión y pruebas | "Revisa errores, prueba el flujo completo (CRUD, filtros, chat, Describir con IA) y corrige bugs. Verifica consola y build." | Sin errores de build; flujo CRUD/chat probado; errores de conexión/modelo con mensajes claros; sin exports muertos. | Aceptado. Se corrigió formato de contexto del catálogo, origen CORS dinámico y textos; se verificó en navegador. |
+| 5. README | "Reescribe el README en español con instalación, ejecución, configuración de Ollama/modelo, variables de entorno, estructura y verificación." | README incluye requisitos, `ollama serve/pull`, modelo, `.env`, scripts, estructura y troubleshooting CORS. | Aceptado. |
+| 6. Entrega/evidencia | "Prepara evidencia de entrega: git, commits descriptivos, registro de fases y verificación de instalación limpia." | Repo git con commits descriptivos; `.gitignore` correcto; `node_modules/dist/.env` no versionados; build/dev verificados. | Aceptado. Se consolidaron fases previas y se documentó la verificación. |
+| Ajuste IP/proxy | "Permite acceder desde la IP de red local y que el chat siga funcionando sin exponer Ollama." | App accesible por IP; chat funciona vía proxy `/ollama`; Ollama sigue en localhost; build sin errores. | Aceptado. Se configuró `host: true` y proxy en Vite con eliminación de `Origin`. |
+
+## Criterios generales para aceptar/rechazar sugerencias de OpenCode
+
+- **Aceptar** si: cumple el requisito pedido, no rompe el build (`npm run build`), mantiene la UI en español/coherente, no expone secretos, y el cambio es entendible.
+- **Rechazar/ajustar** si: introduce dependencias innecesarias, rompe el CRUD o la integración con Ollama, deja errores en consola, hardcodea valores que deben ser configurables, o genera código sin manejo de errores/estados.
+- **Verificación mínima por cambio**: revisar diff, ejecutar `npm run build`, probar en navegador (`npm run dev`) y validar el flujo afectado (formulario, chat, filtros o persistencia).

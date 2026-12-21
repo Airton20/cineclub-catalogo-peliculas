@@ -42,7 +42,7 @@ Cada película tiene la siguiente forma:
 
 ```bash
 # 1. Entra al directorio del proyecto
-cd inventario-computacion
+cd Proyecto_Pelicula1
 
 # 2. Instala las dependencias
 npm install
