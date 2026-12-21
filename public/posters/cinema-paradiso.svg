@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Póster de Cinema Paradiso">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c0709"/>
+      <stop offset="1" stop-color="#060304"/>
+    </linearGradient>
+    <linearGradient id="cortina" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5c0812"/>
+      <stop offset="0.5" stop-color="#a30c1c"/>
+      <stop offset="1" stop-color="#5c0812"/>
+    </linearGradient>
+    <radialGradient id="pantalla" cx="50%" cy="50%" r="55%">
+      <stop offset="0" stop-color="#fff1dc"/>
+      <stop offset="0.5" stop-color="#ffb35c"/>
+      <stop offset="1" stop-color="#d90429" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="haz" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffd9a0" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#fondo)"/>
+  <path d="M0 0h72c14 80 18 180 10 330L0 360z" fill="url(#cortina)"/>
+  <path d="M400 0h-72c-14 80-18 180-10 330l82 30z" fill="url(#cortina)"/>
+  <g stroke="#d90429" stroke-width="1" opacity="0.4">
+    <path d="M18 0c10 110 12 220 6 340"/><path d="M38 0c9 110 11 220 5 338"/><path d="M56 0c8 110 9 220 4 334"/>
+    <path d="M382 0c-10 110-12 220-6 340"/><path d="M362 0c-9 110-11 220-5 338"/><path d="M344 0c-8 110-9 220-4 334"/>
+  </g>
+  <ellipse cx="200" cy="212" rx="128" ry="88" fill="url(#pantalla)" opacity="0.85"/>
+  <rect x="104" y="148" width="192" height="128" rx="8" fill="#0a0505" stroke="#ff8f8f" stroke-width="2"/>
+  <rect x="116" y="160" width="168" height="104" rx="3" fill="url(#pantalla)" opacity="0.9"/>
+  <path d="M200 520L110 300h180z" fill="url(#haz)" opacity="0.45"/>
+  <g fill="#1a0d0d">
+    <path d="M40 520c0-24 20-44 44-44s44 20 44 44v34H40z"/>
+    <path d="M104 536c0-26 22-46 48-46s48 20 48 46v24H104z"/>
+    <path d="M200 546c0-24 20-44 44-44s44 20 44 44v14h-88z"/>
+    <path d="M280 526c0-26 22-46 48-46s48 20 48 46v28h-96z"/>
+  </g>
+  <g fill="#ff8f8f" opacity="0.75">
+    <circle cx="84" cy="496" r="14"/><circle cx="152" cy="510" r="15"/><circle cx="244" cy="522" r="14"/><circle cx="328" cy="500" r="15"/>
+  </g>
+  <text x="200" y="410" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="44" font-weight="700" letter-spacing="2" fill="#fff6f2">CINEMA</text>
+  <text x="200" y="454" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="44" font-weight="700" letter-spacing="2" fill="#ff8f8f">PARADISO</text>
+  <rect x="132" y="470" width="136" height="2" fill="#d90429"/>
+  <text x="200" y="588" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" letter-spacing="4" fill="#9a8d83">1988 · DRAMA · GIUSEPPE TORNATORE</text>
+</svg>

@@ -8,7 +8,7 @@ La interfaz estÃ¡ Ã­ntegramente en espaÃ±ol. Los datos del catÃ¡logo se 
 
 - **CRUD completo de pelÃ­culas**: agregar, editar y eliminar (con confirmaciÃ³n).
 - **BÃºsqueda por tÃ­tulo** (insensible a mayÃºsculas y tildes) y **filtro por gÃ©nero** (se construye con los gÃ©neros presentes en el catÃ¡logo).
-- **ValidaciÃ³n del formulario**: campos obligatorios, aÃ±o entero entre 1888 y el aÃ±o actual, calificaciÃ³n entera de 1 a 5 y pÃ³ster opcional subido desde el dispositivo (imagen comprimida en el navegador).
+- **ValidaciÃ³n del formulario**: campos obligatorios, aÃ±o entero entre 1888 y el aÃ±o actual, calificaciÃ³n entera de 1 a 5 y pÃ³ster opcional elegido de la galerÃ­a de imÃ¡genes fijas de `public/posters/`.
 - **Resumen del catÃ¡logo**: total de pelÃ­culas, cantidad de gÃ©neros y nota media.
 - **Tarjetas con pÃ³ster**: imagen opcional con recarga diferida y marcador visual de reserva si no hay pÃ³ster o la imagen falla.
 - **Asistente de cine con Ollama**: chat con historial, indicador Â«Pensando...Â», manejo de errores y botÃ³n Â«Limpiar chatÂ». El catÃ¡logo completo se envÃ­a como contexto en cada consulta.
@@ -29,7 +29,7 @@ Cada pelÃ­cula tiene la siguiente forma:
 | `genero` | `string` | GÃ©nero libre con sugerencias (obligatorio, mÃ¡x. 40 caracteres). |
 | `calificacion` | `number` | Entero de 1 a 5 (obligatorio). |
 | `sinopsis` | `string` | Resumen de la trama (obligatorio, mÃ¡x. 1000 caracteres). |
-| `poster` | `string` | Imagen opcional del pÃ³ster como data URL (subida desde el dispositivo); cadena vacÃ­a si no se indica. |
+| `poster` | `string` | Ruta web de la imagen del pÃ³ster (por ejemplo `/posters/matrix.svg`); cadena vacÃ­a si no se indica. |
 
 ## Requisitos
 
@@ -109,6 +109,14 @@ Abre la URL que muestre Vite. Normalmente verÃ¡s dos:
 No hace falta ningÃºn backend adicional. Si la IP de la mÃ¡quina cambia, Vite mostrarÃ¡ la nueva en la lÃ­nea Â«NetworkÂ»; para consultarla manualmente puedes usar `hostname -I`.
 
 Si Ollama no estÃ¡ iniciado, el catÃ¡logo, las bÃºsquedas y el CRUD siguen funcionando; el chat y Â«Describir con IAÂ» mostrarÃ¡n un mensaje de error claro indicando cÃ³mo iniciar Ollama o descargar el modelo.
+
+## PÃ³sters compartidos en la red local
+
+Los pÃ³sters son imÃ¡genes fijas guardadas en `public/posters/`. Vite sirve esa carpeta directamente como rutas web (`/posters/matrix.svg`), asÃ­ que cualquier persona que abra la app desde otro dispositivo de la red (por ejemplo `http://172.25.4.240:8080`) ve las mismas imÃ¡genes sin base de datos.
+
+- Para agregar un pÃ³ster nuevo, copia la imagen (JPG, PNG, WebP, GIF, AVIF o SVG) dentro de `public/posters/`. AparecerÃ¡ automÃ¡ticamente en la galerÃ­a del formulario Â«Agregar pelÃ­culaÂ».
+- En el formulario se elige una de esas imÃ¡genes y el catÃ¡logo guarda su ruta web (`/posters/archivo.jpg`).
+- La lista de pelÃ­culas aÃ±adidas se guarda en el `localStorage` de cada navegador: las imÃ¡genes sÃ­ son compartidas por la red, pero cada dispositivo mantiene su propio catÃ¡logo.
 
 ## Variables de entorno
 

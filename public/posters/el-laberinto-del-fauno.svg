@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Póster de El laberinto del fauno">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#170b0d"/>
+      <stop offset="0.6" stop-color="#0d0809"/>
+      <stop offset="1" stop-color="#050303"/>
+    </linearGradient>
+    <radialGradient id="luna" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffd9d9"/>
+      <stop offset="0.55" stop-color="#ef233c"/>
+      <stop offset="1" stop-color="#7a0a18"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#fondo)"/>
+  <circle cx="200" cy="168" r="78" fill="url(#luna)" opacity="0.92"/>
+  <g fill="none" stroke="#d90429" stroke-width="2" opacity="0.65">
+    <path d="M120 330c0-44 36-80 80-80s80 36 80 80-36 80-80 80-80-36-80-80z"/>
+    <path d="M142 330c0-32 26-58 58-58s58 26 58 58-26 58-58 58-58-26-58-58z"/>
+    <path d="M164 330c0-20 16-36 36-36s36 16 36 36-16 36-36 36-36-16-36-36z"/>
+    <path d="M186 330c0-8 6-14 14-14s14 6 14 14-6 14-14 14-14-6-14-14z"/>
+  </g>
+  <g stroke="#ff4d5a" stroke-width="3" stroke-linecap="round" opacity="0.8">
+    <path d="M200 240v-34"/><path d="M154 252l-24-24"/><path d="M246 252l24-24"/>
+    <path d="M132 290l-34-8"/><path d="M268 290l34-8"/>
+  </g>
+  <g fill="#0a0707">
+    <path d="M0 420l36-52 30 34 34-58 38 66 30-40 34 50 28-34 38 44 32-28 36 38 26-20 28 30v100H0z"/>
+  </g>
+  <g fill="#d90429" opacity="0.35">
+    <circle cx="44" cy="382" r="2"/><circle cx="104" cy="360" r="2"/><circle cx="166" cy="396" r="2"/>
+    <circle cx="238" cy="386" r="2"/><circle cx="300" cy="358" r="2"/><circle cx="356" cy="392" r="2"/>
+  </g>
+  <text x="200" y="480" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-weight="700" letter-spacing="2" fill="#fff6f2">EL LABERINTO</text>
+  <text x="200" y="514" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-weight="700" letter-spacing="2" fill="#ff8f8f">DEL FAUNO</text>
+  <rect x="128" y="532" width="144" height="2" fill="#d90429"/>
+  <text x="200" y="558" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" letter-spacing="4" fill="#9a8d83">2006 · FANTASÍA</text>
+  <text x="200" y="582" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" letter-spacing="3" fill="#9a8d83">GUILLERMO DEL TORO</text>
+</svg>

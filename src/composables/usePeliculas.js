@@ -13,7 +13,7 @@ const peliculasEjemplo = [
     calificacion: 5,
     sinopsis:
       'Un programador informático descubre que la realidad que conoce es una simulación creada por máquinas y se une a una rebelión para liberar a la humanidad.',
-    poster: '',
+    poster: '/posters/matrix.svg',
   },
   {
     id: 'ejemplo-laberinto-fauno',
@@ -24,7 +24,7 @@ const peliculasEjemplo = [
     calificacion: 5,
     sinopsis:
       'En la España franquista de 1944, una niña llamada Ofelia encuentra un laberinto mágico y recibe del fauno una serie de pruebas para descubrir su verdadera identidad.',
-    poster: '',
+    poster: '/posters/el-laberinto-del-fauno.svg',
   },
   {
     id: 'ejemplo-cinema-paradiso',
@@ -35,7 +35,7 @@ const peliculasEjemplo = [
     calificacion: 5,
     sinopsis:
       'Salvatore, un director de cine ya adulto, recuerda su infancia en un pequeño pueblo siciliano y la amistad que lo unió al proyeccionista Alfredo.',
-    poster: '',
+    poster: '/posters/cinema-paradiso.svg',
   },
   {
     id: 'ejemplo-interestelar',
@@ -46,7 +46,7 @@ const peliculasEjemplo = [
     calificacion: 4,
     sinopsis:
       'Un grupo de astronautas atraviesa un agujero de gusano en busca de un nuevo hogar para la humanidad, mientras en la Tierra el tiempo se agota.',
-    poster: '',
+    poster: '/posters/interestelar.svg',
   },
 ]
 
@@ -66,6 +66,7 @@ function normalizarPoster(valor) {
   if (!texto) return ''
 
   if (/^data:image\/[a-z0-9.+-]+;base64,/i.test(texto)) return texto
+  if (/^\/posters\/[^?#]+$/i.test(texto)) return texto
 
   try {
     const url = new URL(texto)
@@ -122,9 +123,21 @@ function cargarPeliculas() {
     const parsed = JSON.parse(guardado)
     if (!Array.isArray(parsed)) return clonarEjemplos()
 
+    const postersEjemplo = Object.fromEntries(
+      peliculasEjemplo.map((pelicula) => [pelicula.id, pelicula.poster]),
+    )
+
     return parsed
       .filter((entrada) => entrada && typeof entrada === 'object')
-      .map(normalizarPelicula)
+      .map((entrada) => {
+        const pelicula = normalizarPelicula(entrada)
+        // Rellena el póster de las películas de ejemplo antiguas que se
+        // guardaron sin imagen antes de existir la carpeta public/posters.
+        if (!pelicula.poster && postersEjemplo[pelicula.id]) {
+          pelicula.poster = postersEjemplo[pelicula.id]
+        }
+        return pelicula
+      })
       .filter(esPeliculaCompleta)
   } catch (error) {
     console.warn('No se pudo leer el catálogo guardado; se usan películas de ejemplo.', error)
