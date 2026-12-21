@@ -168,6 +168,16 @@ El servicio `src/services/ollama.js` envía peticiones `POST` a `http://localhos
 - **Describir con IA**: envía el título y el año a Ollama para redactar una sinopsis breve en español y rellena el campo «Sinopsis» del formulario. El botón se habilita cuando el título y un año válido están completos.
 - **Errores y tiempo de espera**: si Ollama no responde, el modelo no está descargado o se supera el tiempo máximo (120 s), se muestra un mensaje claro en la interfaz sin bloquear el resto de la aplicación.
 
+## Cómo se desarrolló
+
+El proyecto se construyó de forma iterativa en seis fases con **OpenCode** como agente de programación en terminal. En esta sesión, OpenCode utilizó el modelo **DeepSeek V4.1 Flash 1214 Free** para leer el repositorio, proponer y aplicar los cambios, ejecutar `npm run build` después de cada fase y probar la aplicación en un navegador real.
+
+La integración de IA de la aplicación se apoyó en **Ollama** como motor local. El modelo utilizado por defecto es **`qwen2.5-coder:1.5b`**, descargado con `ollama pull qwen2.5-coder:1.5b`; OpenCode lo consultó durante el desarrollo para validar el chat y el botón «Describir con IA». El modelo es configurable con `VITE_OLLAMA_MODEL`.
+
+Las fases fueron: (1) migración del inventario a catálogo de películas, (2) integración con Ollama, (3) estilos, (4) revisión y pruebas, (5) README y (6) entrega y evidencia. El detalle de archivos, problemas y soluciones está en [`docs/REGISTRO_OPENCODE.md`](docs/REGISTRO_OPENCODE.md).
+
+> Nota sobre el modelo local: `qwen2.5-coder:1.5b` es un modelo pequeño y ligero; para respuestas más rápidas y precisas en recomendaciones y sinopsis se recomienda usar un modelo de chat más grande (por ejemplo `llama3.2:3b`) configurándolo en `.env`.
+
 ## Verificación
 
 ```bash
