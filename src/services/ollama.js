@@ -1,5 +1,17 @@
+const OLLAMA_URL_CONFIGURADA = import.meta.env.VITE_OLLAMA_URL?.trim()
+
+function esOrigenLocal() {
+  if (typeof window === 'undefined' || !window.location?.hostname) return true
+  return ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname)
+}
+
+// En localhost se llama directo a Ollama; desde otros orígenes (p. ej. la IP de
+// la red local) se usa el proxy /ollama de Vite (vite.config.js), que reenvía a
+// Ollama en 127.0.0.1. Así no hace falta exponer Ollama ni configurar CORS.
+const USA_PROXY = !OLLAMA_URL_CONFIGURADA && !esOrigenLocal()
 const OLLAMA_CHAT_URL =
-  import.meta.env.VITE_OLLAMA_URL?.trim() || 'http://localhost:11434/api/chat'
+  OLLAMA_URL_CONFIGURADA ||
+  (esOrigenLocal() ? 'http://localhost:11434/api/chat' : '/ollama/api/chat')
 const OLLAMA_MODEL = import.meta.env.VITE_OLLAMA_MODEL?.trim() || 'qwen2.5-coder:1.5b'
 const TIEMPO_MAXIMO_MS = 120_000
 
@@ -29,6 +41,26 @@ function formatearCatalogo(catalogo) {
 function origenActual() {
   if (typeof window !== 'undefined' && window.location?.origin) return window.location.origin
   return 'http://localhost:5173'
+}
+
+function urlCompleta(url) {
+  if (typeof window === 'undefined' || !window.location?.origin) return url
+  try {
+    return new URL(url, window.location.origin).href
+  } catch {
+    return url
+  }
+}
+
+function mensajeErrorConexion() {
+  const url = urlCompleta(OLLAMA_CHAT_URL)
+  const base =
+    `No se pudo conectar con Ollama en ${url}. Verifica que esté en ejecución con «ollama serve» ` +
+    `y que el modelo «${OLLAMA_MODEL}» esté descargado con «ollama pull ${OLLAMA_MODEL}».`
+  if (USA_PROXY) {
+    return `${base} La petición pasa por el proxy de Vite (${url}); si sirves la app con otro servidor, define VITE_OLLAMA_URL en tu archivo .env.`
+  }
+  return `${base} Si el navegador bloquea la petición por CORS, inicia Ollama con OLLAMA_ORIGINS="${origenActual()}".`
 }
 
 function construirMensajes(historial, catalogo) {
@@ -78,9 +110,7 @@ async function chatOllama(messages) {
         'Ollama tardó demasiado en responder. Inténtalo de nuevo o usa un modelo más ligero.',
       )
     }
-    throw new Error(
-      `No se pudo conectar con Ollama en ${OLLAMA_CHAT_URL}. Verifica que esté en ejecución con «ollama serve» y que el modelo «${OLLAMA_MODEL}» esté descargado con «ollama pull ${OLLAMA_MODEL}». Si el navegador bloquea la petición por CORS, inicia Ollama con OLLAMA_ORIGINS="${origenActual()}".`,
-    )
+    throw new Error(mensajeErrorConexion())
   } finally {
     clearTimeout(temporizador)
   }

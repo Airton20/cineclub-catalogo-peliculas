@@ -51,7 +51,7 @@ npm install
 cp .env.example .env
 ```
 
-El archivo `.env` es opcional: si no existe, la aplicación usa `qwen2.5-coder:1.5b` y `http://localhost:11434/api/chat`.
+El archivo `.env` es opcional: si no existe, la aplicación usa el modelo `qwen2.5-coder:1.5b` y el endpoint de Ollama se elige automáticamente (directo en `localhost` o mediante el proxy de Vite si entras por la IP de la red local).
 
 ## Ejecutar Ollama
 
@@ -74,16 +74,21 @@ Si cambias de modelo en `.env`, descarga también ese modelo:
 ollama pull <modelo>
 ```
 
-### CORS (`OLLAMA_ORIGINS`)
+### Acceso desde otros dispositivos y CORS (`OLLAMA_ORIGINS`)
 
-La aplicación llama a Ollama directamente desde el navegador, por lo que Ollama debe aceptar peticiones del origen de Vite. Las versiones recientes de Ollama suelen permitir orígenes `localhost`/`127.0.0.1` por defecto; si el navegador bloquea la petición (error de conexión/CORS en el chat), inicia Ollama indicando el origen de la app:
+`vite.config.js` configura Vite para escuchar en todas las interfaces (`host: true`), así que la app es accesible desde la red local, por ejemplo en **http://172.25.4.240:5173** (o desde `http://localhost:5173` en la misma máquina).
 
-```bash
-OLLAMA_ORIGINS="http://localhost:5173,http://127.0.0.1:5173" ollama serve
-```
-
-- Si Vite usa otro puerto (por ejemplo `5174`), añade ese origen exacto: `OLLAMA_ORIGINS="http://localhost:5174,http://127.0.0.1:5174"`.
-- Si Ollama ya estaba corriendo, detenlo y vuelve a iniciarlo con la variable, o reinicia el servicio de Ollama.
+- **Si entras por `localhost`**, el navegador llama directamente a `http://localhost:11434/api/chat`. Las versiones recientes de Ollama suelen permitir orígenes `localhost`/`127.0.0.1` por defecto; si el navegador bloquea la petición (error de conexión/CORS en el chat), inicia Ollama indicando el origen:
+  ```bash
+  OLLAMA_ORIGINS="http://localhost:5173,http://127.0.0.1:5173" ollama serve
+  ```
+- **Si entras por la IP de la red local** (como `http://172.25.4.240:5173`), la app usa el proxy `/ollama` de Vite, que reenvía a Ollama en `127.0.0.1:11434` desde el propio servidor Vite. Por eso el chat funciona aunque Ollama solo escuche en localhost y sin configurar CORS. Este proxy está activo en `npm run dev` y `npm run preview`; si sirves `dist/` con otro servidor, define `VITE_OLLAMA_URL` apuntando a Ollama.
+- Si quieres que un navegador llame **directamente** a Ollama por la IP (sin proxy), tendrías que exponer Ollama con `OLLAMA_HOST=0.0.0.0:11434`, definir `VITE_OLLAMA_URL=http://172.25.4.240:11434/api/chat` en `.env` y añadir el origen a CORS:
+  ```bash
+  OLLAMA_ORIGINS="http://localhost:5173,http://172.25.4.240:5173" OLLAMA_HOST=0.0.0.0:11434 ollama serve
+  ```
+  No es necesario con la configuración actual; el proxy evita exponer Ollama a la red.
+- Si Vite usa otro puerto, añade ese origen exacto. Si Ollama ya estaba corriendo, detenlo y vuelve a iniciarlo con la variable, o reinicia el servicio de Ollama.
 - En macOS con la app de Ollama: `launchctl setenv OLLAMA_ORIGINS "http://localhost:5173,http://127.0.0.1:5173"` y reinicia la aplicación.
 - En Linux con el servicio systemd: `sudo systemctl edit ollama` y añade `Environment="OLLAMA_ORIGINS=http://localhost:5173,http://127.0.0.1:5173"`, seguido de `sudo systemctl restart ollama`.
 - Evita usar `OLLAMA_ORIGINS="*"` salvo que sea imprescindible; es más seguro permitir solo el origen de tu app.
@@ -96,7 +101,12 @@ Con Ollama en marcha (para la IA), inicia el servidor de desarrollo de Vite:
 npm run dev
 ```
 
-Abre la URL que muestre Vite, normalmente **http://localhost:5173**. No hace falta ningún backend adicional.
+Abre la URL que muestre Vite. Normalmente verás dos:
+
+- **Local:** `http://localhost:5173` (desde esta misma máquina).
+- **Network:** `http://172.25.4.240:5173` (desde esta máquina o desde otro dispositivo de la red local; la IP puede variar según la red).
+
+No hace falta ningún backend adicional. Si la IP de la máquina cambia, Vite mostrará la nueva en la línea «Network»; para consultarla manualmente puedes usar `hostname -I`.
 
 Si Ollama no está iniciado, el catálogo, las búsquedas y el CRUD siguen funcionando; el chat y «Describir con IA» mostrarán un mensaje de error claro indicando cómo iniciar Ollama o descargar el modelo.
 
@@ -107,7 +117,7 @@ Copia `.env.example` a `.env` y ajusta los valores:
 | Variable | Valor por defecto | Descripción |
 | --- | --- | --- |
 | `VITE_OLLAMA_MODEL` | `qwen2.5-coder:1.5b` | Modelo de Ollama usado por el chat y por «Describir con IA». Debe estar descargado (`ollama pull <modelo>`). |
-| `VITE_OLLAMA_URL` | `http://localhost:11434/api/chat` | Endpoint de chat de Ollama. Solo es necesario cambiarlo si Ollama escucha en otra dirección o puerto. |
+| `VITE_OLLAMA_URL` | Automático (ver nota) | Endpoint de chat de Ollama. Si no se define: en `localhost` usa `http://localhost:11434/api/chat` y desde otros orígenes (como `http://172.25.4.240:5173`) usa el proxy `/ollama/api/chat` de Vite. Defínelo solo si Ollama está en otra dirección/puerto o sirves `dist/` con otro servidor. |
 
 > Las variables con prefijo `VITE_` se exponen en el código del cliente. No guardes secretos en ellas. Tras modificar `.env`, reinicia `npm run dev`.
 
@@ -143,7 +153,9 @@ inventario-computacion/
 ├── .gitignore
 ├── index.html
 ├── package.json
-├── vite.config.js
+├── vite.config.js                # Vite en todas las interfaces + proxy /ollama
+├── docs/
+│   └── REGISTRO_OPENCODE.md      # Registro de fases, problemas y soluciones
 └── README.md
 ```
 
@@ -151,7 +163,7 @@ inventario-computacion/
 
 ## Integración con Ollama
 
-El servicio `src/services/ollama.js` envía peticiones `POST` a `http://localhost:11434/api/chat` con este cuerpo:
+El servicio `src/services/ollama.js` envía peticiones `POST` a `http://localhost:11434/api/chat` (en `localhost`) o a `/ollama/api/chat` (a través del proxy de Vite cuando se entra por la IP de la red local), con este cuerpo:
 
 ```json
 {
