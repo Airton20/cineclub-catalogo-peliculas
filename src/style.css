@@ -1,0 +1,354 @@
+/* ==========================================================================
+   CineClub · Estilos globales
+   Paleta, tipografía y componentes base. Todos los colores se definen aquí
+   como variables CSS para mantener el tema claro/oscuro consistente.
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  /* Tipografía */
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+
+  /* Paleta · modo claro */
+  --text: #5f5a53;
+  --text-h: #241f1a;
+  --text-soft: #7d756b;
+  --bg: #f6f2eb;
+  --surface: #fffdf9;
+  --surface-alt: #f1ebe1;
+  --border: #e6ddd0;
+  --border-strong: #d6c9b6;
+
+  --accent: #b02a32;
+  --accent-strong: #8f1f26;
+  --accent-contrast: #ffffff;
+  --accent-bg: rgba(176, 42, 50, 0.1);
+  --accent-border: rgba(176, 42, 50, 0.38);
+
+  --gold: #b8862b;
+  --gold-strong: #8a621c;
+  --gold-bg: rgba(184, 134, 43, 0.14);
+  --gold-border: rgba(184, 134, 43, 0.4);
+
+  --danger: #b02a32;
+  --danger-bg: rgba(176, 42, 50, 0.1);
+  --success: #2f7f5f;
+  --success-bg: rgba(110, 190, 150, 0.18);
+  --warning: #9a6a2c;
+  --warning-bg: rgba(236, 190, 120, 0.24);
+
+  /* Superficies y decoración */
+  --shadow: 0 24px 48px -34px rgba(60, 40, 20, 0.42);
+  --shadow-soft: 0 10px 28px -22px rgba(60, 40, 20, 0.35);
+  --shadow-hover: 0 26px 44px -24px rgba(60, 40, 20, 0.5);
+  --blob-1: rgba(240, 200, 150, 0.35);
+  --blob-2: rgba(220, 100, 100, 0.16);
+  --blob-3: rgba(184, 134, 43, 0.18);
+  --hero-bg: linear-gradient(135deg, #fdf6ea 0%, #f8ece6 55%, #f4e3d3 100%);
+  --poster-fallback: linear-gradient(155deg, var(--accent-bg) 0%, var(--surface-alt) 55%, var(--gold-bg) 100%);
+  --chip-bg: rgba(255, 253, 249, 0.9);
+
+  /* Radios y transiciones */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --transition: 180ms ease;
+
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  letter-spacing: 0.1px;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #b3aca2;
+    --text-h: #f5efe6;
+    --text-soft: #8f877c;
+    --bg: #12100e;
+    --surface: #1b1815;
+    --surface-alt: #24201c;
+    --border: #352f28;
+    --border-strong: #4a4238;
+
+    --accent: #ef6a70;
+    --accent-strong: #f58a8f;
+    --accent-contrast: #1f0b0d;
+    --accent-bg: rgba(239, 106, 112, 0.14);
+    --accent-border: rgba(239, 106, 112, 0.45);
+
+    --gold: #e8bc63;
+    --gold-strong: #f0c877;
+    --gold-bg: rgba(232, 188, 99, 0.14);
+    --gold-border: rgba(232, 188, 99, 0.42);
+
+    --danger: #f08a8f;
+    --danger-bg: rgba(240, 138, 143, 0.13);
+    --success: #7fd1a8;
+    --success-bg: rgba(127, 209, 168, 0.13);
+    --warning: #ecc27e;
+    --warning-bg: rgba(236, 194, 126, 0.14);
+
+    --shadow: 0 24px 48px -30px rgba(0, 0, 0, 0.85);
+    --shadow-soft: 0 10px 26px -20px rgba(0, 0, 0, 0.8);
+    --shadow-hover: 0 28px 44px -22px rgba(0, 0, 0, 0.9);
+    --blob-1: rgba(184, 134, 43, 0.14);
+    --blob-2: rgba(176, 42, 50, 0.16);
+    --blob-3: rgba(120, 80, 40, 0.16);
+    --hero-bg: linear-gradient(135deg, #221c16 0%, #241719 55%, #1d1a15 100%);
+    --poster-fallback: linear-gradient(155deg, var(--accent-bg) 0%, var(--surface-alt) 55%, var(--gold-bg) 100%);
+    --chip-bg: rgba(27, 24, 21, 0.88);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  background:
+    radial-gradient(900px 520px at 6% -8%, var(--blob-1), transparent 62%),
+    radial-gradient(820px 480px at 96% 0%, var(--blob-2), transparent 62%),
+    radial-gradient(760px 460px at 50% 112%, var(--blob-3), transparent 62%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  color: var(--text-h);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: 1.2rem;
+  letter-spacing: -0.005em;
+}
+
+p {
+  margin: 0;
+}
+
+input,
+select,
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--accent-bg);
+  color: var(--text-h);
+}
+
+/* ---------- Botones ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.58rem 1.05rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background-color: var(--accent);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.16), transparent 60%);
+  color: var(--accent-contrast);
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  box-shadow: 0 10px 20px -14px var(--accent-strong);
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition),
+    box-shadow var(--transition),
+    transform var(--transition);
+}
+
+.btn:hover:not(:disabled) {
+  background-color: var(--accent-strong);
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--accent-border);
+  outline-offset: 2px;
+}
+
+.btn--ghost {
+  background-color: var(--surface);
+  background-image: none;
+  color: var(--text-h);
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background-color: var(--accent-bg);
+  border-color: var(--accent-border);
+  color: var(--accent-strong);
+}
+
+.btn--danger {
+  background-color: transparent;
+  background-image: none;
+  color: var(--danger);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.btn--danger:hover:not(:disabled) {
+  background-color: var(--danger-bg);
+}
+
+.btn--sm {
+  padding: 0.34rem 0.65rem;
+  border-radius: 9px;
+  font-size: 0.8rem;
+}
+
+/* ---------- Campos de formulario ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  min-width: 0;
+}
+
+.field > label,
+.field-head > label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--text-h);
+  transition:
+    border-color var(--transition),
+    box-shadow var(--transition),
+    background var(--transition);
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 6rem;
+  line-height: 1.5;
+}
+
+.field input:hover,
+.field select:hover,
+.field textarea:hover {
+  border-color: var(--accent-border);
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--text-soft);
+  opacity: 0.85;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+.field--invalid input,
+.field--invalid select,
+.field--invalid textarea {
+  border-color: var(--danger);
+}
+
+.field--invalid input:focus,
+.field--invalid select:focus,
+.field--invalid textarea:focus {
+  box-shadow: 0 0 0 3px var(--danger-bg);
+}
+
+.error {
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--danger);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Accesibilidad: movimiento reducido ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
