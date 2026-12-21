@@ -54,6 +54,12 @@ const errors = reactive({})
 const submitted = ref(false)
 const generandoSinopsis = ref(false)
 const errorIa = ref('')
+const inputArchivo = ref(null)
+const procesandoImagen = ref(false)
+
+const MAX_ARCHIVO_BYTES = 8 * 1024 * 1024
+const POSTER_ANCHO_MAX = 480
+const POSTER_ALTO_MAX = 720
 
 let solicitudIa = 0
 
@@ -73,13 +79,84 @@ function clearErrors() {
   })
 }
 
-function esUrlValida(texto) {
-  try {
-    const url = new URL(texto)
-    return url.protocol === 'http:' || url.protocol === 'https:'
-  } catch {
-    return false
+function esPosterValido(texto) {
+  return /^data:image\/[a-z0-9.+-]+;base64,/i.test(texto) || /^https?:\/\//i.test(texto)
+}
+
+function leerArchivoComoDataUrl(archivo) {
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader()
+    lector.onload = () => resolve(String(lector.result ?? ''))
+    lector.onerror = () => reject(new Error('No se pudo leer el archivo.'))
+    lector.readAsDataURL(archivo)
+  })
+}
+
+function cargarImagen(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const imagen = new Image()
+    imagen.onload = () => resolve(imagen)
+    imagen.onerror = () => reject(new Error('La imagen no es válida.'))
+    imagen.src = dataUrl
+  })
+}
+
+async function comprimirImagen(archivo) {
+  const dataUrl = await leerArchivoComoDataUrl(archivo)
+  const imagen = await cargarImagen(dataUrl)
+
+  const escala = Math.min(
+    1,
+    POSTER_ANCHO_MAX / (imagen.naturalWidth || 1),
+    POSTER_ALTO_MAX / (imagen.naturalHeight || 1),
+  )
+  const ancho = Math.max(1, Math.round((imagen.naturalWidth || 1) * escala))
+  const alto = Math.max(1, Math.round((imagen.naturalHeight || 1) * escala))
+
+  const lienzo = document.createElement('canvas')
+  lienzo.width = ancho
+  lienzo.height = alto
+  const contexto = lienzo.getContext('2d')
+  contexto.fillStyle = '#0a0909'
+  contexto.fillRect(0, 0, ancho, alto)
+  contexto.drawImage(imagen, 0, 0, ancho, alto)
+
+  return lienzo.toDataURL('image/jpeg', 0.78)
+}
+
+async function handleArchivo(event) {
+  const archivo = event.target.files?.[0]
+  if (!archivo) return
+
+  delete errors.poster
+
+  if (!archivo.type.startsWith('image/')) {
+    errors.poster = 'Selecciona un archivo de imagen (JPG, PNG, WebP…).'
+    event.target.value = ''
+    return
   }
+
+  if (archivo.size > MAX_ARCHIVO_BYTES) {
+    errors.poster = 'La imagen es demasiado grande (máximo 8 MB).'
+    event.target.value = ''
+    return
+  }
+
+  procesandoImagen.value = true
+  try {
+    form.poster = await comprimirImagen(archivo)
+  } catch {
+    errors.poster = 'No se pudo procesar la imagen. Prueba con otro archivo.'
+  } finally {
+    procesandoImagen.value = false
+    if (inputArchivo.value) inputArchivo.value.value = ''
+  }
+}
+
+function quitarPoster() {
+  form.poster = ''
+  delete errors.poster
+  if (inputArchivo.value) inputArchivo.value.value = ''
 }
 
 function validate() {
@@ -135,12 +212,8 @@ function validate() {
     errors.sinopsis = 'La sinopsis no puede superar los 1000 caracteres.'
   }
 
-  if (poster) {
-    if (poster.length > 500) {
-      errors.poster = 'La URL del póster no puede superar los 500 caracteres.'
-    } else if (!esUrlValida(poster)) {
-      errors.poster = 'El póster debe ser una URL válida que empiece por http:// o https://.'
-    }
+  if (poster && !esPosterValido(poster)) {
+    errors.poster = 'La imagen del póster no es válida. Vuelve a seleccionarla.'
   }
 
   return Object.keys(errors).length === 0
@@ -203,9 +276,11 @@ watch(
   (pelicula) => {
     solicitudIa += 1
     generandoSinopsis.value = false
+    procesandoImagen.value = false
     errorIa.value = ''
     submitted.value = false
     clearErrors()
+    if (inputArchivo.value) inputArchivo.value.value = ''
 
     if (pelicula) {
       Object.assign(form, {
@@ -367,27 +442,52 @@ watch(
       </div>
 
       <div class="field field--full" :class="{ 'field--invalid': errors.poster }">
-        <label for="pelicula-poster">Póster (URL opcional)</label>
-        <input
-          id="pelicula-poster"
-          v-model="form.poster"
-          type="url"
-          inputmode="url"
-          autocomplete="off"
-          maxlength="500"
-          placeholder="https://ejemplo.com/poster.jpg"
-          :aria-invalid="Boolean(errors.poster)"
-          :aria-describedby="errors.poster ? 'error-poster' : undefined"
-        />
+        <label for="pelicula-poster">Póster (imagen opcional)</label>
+        <div class="poster-upload">
+          <div class="poster-preview" :class="{ 'poster-preview--con-imagen': form.poster }">
+            <img v-if="form.poster" :src="form.poster" alt="Vista previa del póster" />
+            <span v-else class="poster-preview-icono" aria-hidden="true">🎞️</span>
+          </div>
+          <div class="poster-controles">
+            <input
+              id="pelicula-poster"
+              ref="inputArchivo"
+              class="sr-only"
+              type="file"
+              accept="image/*"
+              :aria-invalid="Boolean(errors.poster)"
+              :aria-describedby="errors.poster ? 'error-poster' : undefined"
+              @change="handleArchivo"
+            />
+            <div class="poster-botones">
+              <label for="pelicula-poster" class="btn btn--ghost btn--sm poster-boton">
+                {{ form.poster ? 'Cambiar imagen' : 'Elegir imagen' }}
+              </label>
+              <button
+                v-if="form.poster"
+                type="button"
+                class="btn btn--danger btn--sm"
+                @click="quitarPoster"
+              >
+                Quitar
+              </button>
+            </div>
+            <p class="ia-hint">
+              {{
+                procesandoImagen
+                  ? 'Procesando imagen…'
+                  : 'Elige una imagen desde tu dispositivo. Se guarda en este navegador.'
+              }}
+            </p>
+          </div>
+        </div>
         <p v-if="errors.poster" id="error-poster" class="error">{{ errors.poster }}</p>
       </div>
     </div>
 
     <div class="form-actions">
       <button type="submit" class="btn">{{ esEdicion ? 'Guardar cambios' : 'Agregar película' }}</button>
-      <button v-if="esEdicion" type="button" class="btn btn--ghost" @click="handleCancel">
-        Cancelar
-      </button>
+      <button type="button" class="btn btn--ghost" @click="handleCancel">Cancelar</button>
     </div>
   </form>
 </template>
@@ -456,6 +556,63 @@ watch(
 
 .required {
   color: var(--accent);
+}
+
+.poster-upload {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+}
+
+.poster-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 72px;
+  height: 104px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--poster-fallback);
+}
+
+.poster-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.poster-preview-icono {
+  font-size: 1.6rem;
+  opacity: 0.85;
+}
+
+.poster-controles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.poster-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.poster-boton {
+  cursor: pointer;
+}
+
+#pelicula-poster:focus-visible + .poster-botones .poster-boton {
+  outline: 3px solid var(--accent-border);
+  outline-offset: 2px;
 }
 
 @media (max-width: 520px) {

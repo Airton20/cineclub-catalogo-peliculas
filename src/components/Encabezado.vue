@@ -29,8 +29,9 @@ const promedioTexto = computed(() => {
 
 <template>
   <header class="app-header">
+    <div class="marquee-luces" aria-hidden="true"></div>
     <div class="app-heading">
-      <p class="eyebrow">Catálogo de cine</p>
+      <p class="eyebrow">🎬 Catálogo de cine</p>
       <h1>CineClub</h1>
       <p class="subtitle">
         Organiza tus películas favoritas, califícalas y descubre nuevas recomendaciones con tu
@@ -64,11 +65,36 @@ const promedioTexto = computed(() => {
   align-items: center;
   justify-content: space-between;
   gap: 1.75rem;
-  padding: 2rem 2rem 2rem 2.15rem;
+  padding: 2.2rem 2rem 2rem 2.15rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--hero-bg);
   box-shadow: var(--shadow-soft);
+}
+
+.marquee-luces {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 12px;
+  background-image: radial-gradient(circle, rgba(255, 214, 153, 0.9) 0 2px, transparent 2.8px);
+  background-size: 24px 12px;
+  background-position: center;
+  opacity: 0.65;
+  animation: marquee-brillo 2.8s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes marquee-brillo {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+
+.app-heading h1 {
+  text-shadow: 0 2px 18px rgba(217, 4, 41, 0.35);
 }
 
 .app-header::before {

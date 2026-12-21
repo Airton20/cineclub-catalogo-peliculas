@@ -65,6 +65,8 @@ function normalizarPoster(valor) {
   const texto = String(valor ?? '').trim()
   if (!texto) return ''
 
+  if (/^data:image\/[a-z0-9.+-]+;base64,/i.test(texto)) return texto
+
   try {
     const url = new URL(texto)
     return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : ''

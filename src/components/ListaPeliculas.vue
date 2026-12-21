@@ -59,7 +59,7 @@ const emit = defineEmits(['editar', 'eliminar'])
 
 .peliculas-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
   gap: 1.05rem;
   align-items: stretch;
 }

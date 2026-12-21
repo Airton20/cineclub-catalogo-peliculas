@@ -5,50 +5,50 @@
    ========================================================================== */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
   /* Tipografía */
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
 
-  /* Paleta · modo claro */
-  --text: #5f5a53;
-  --text-h: #241f1a;
-  --text-soft: #7d756b;
-  --bg: #f6f2eb;
-  --surface: #fffdf9;
-  --surface-alt: #f1ebe1;
-  --border: #e6ddd0;
-  --border-strong: #d6c9b6;
+  /* Paleta · cine rojo y negro */
+  --text: #cfc6bd;
+  --text-h: #fff6f2;
+  --text-soft: #9a8d83;
+  --bg: #0a0909;
+  --surface: #141111;
+  --surface-alt: #1d1818;
+  --border: #322929;
+  --border-strong: #4a3b3b;
 
-  --accent: #b02a32;
-  --accent-strong: #8f1f26;
+  --accent: #d90429;
+  --accent-strong: #ef233c;
   --accent-contrast: #ffffff;
-  --accent-bg: rgba(176, 42, 50, 0.1);
-  --accent-border: rgba(176, 42, 50, 0.38);
+  --accent-bg: rgba(217, 4, 41, 0.15);
+  --accent-border: rgba(217, 4, 41, 0.5);
 
-  --gold: #b8862b;
-  --gold-strong: #8a621c;
-  --gold-bg: rgba(184, 134, 43, 0.14);
-  --gold-border: rgba(184, 134, 43, 0.4);
+  --gold: #ff6b6b;
+  --gold-strong: #ff8f8f;
+  --gold-bg: rgba(255, 107, 107, 0.14);
+  --gold-border: rgba(255, 107, 107, 0.4);
 
-  --danger: #b02a32;
-  --danger-bg: rgba(176, 42, 50, 0.1);
-  --success: #2f7f5f;
-  --success-bg: rgba(110, 190, 150, 0.18);
-  --warning: #9a6a2c;
-  --warning-bg: rgba(236, 190, 120, 0.24);
+  --danger: #ff4d5a;
+  --danger-bg: rgba(255, 77, 90, 0.12);
+  --success: #4fbf8f;
+  --success-bg: rgba(79, 191, 143, 0.12);
+  --warning: #ffb35c;
+  --warning-bg: rgba(255, 179, 92, 0.14);
 
   /* Superficies y decoración */
-  --shadow: 0 24px 48px -34px rgba(60, 40, 20, 0.42);
-  --shadow-soft: 0 10px 28px -22px rgba(60, 40, 20, 0.35);
-  --shadow-hover: 0 26px 44px -24px rgba(60, 40, 20, 0.5);
-  --blob-1: rgba(240, 200, 150, 0.35);
-  --blob-2: rgba(220, 100, 100, 0.16);
-  --blob-3: rgba(184, 134, 43, 0.18);
-  --hero-bg: linear-gradient(135deg, #fdf6ea 0%, #f8ece6 55%, #f4e3d3 100%);
-  --poster-fallback: linear-gradient(155deg, var(--accent-bg) 0%, var(--surface-alt) 55%, var(--gold-bg) 100%);
-  --chip-bg: rgba(255, 253, 249, 0.9);
+  --shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.9);
+  --shadow-soft: 0 10px 28px -20px rgba(0, 0, 0, 0.85);
+  --shadow-hover: 0 26px 44px -22px rgba(0, 0, 0, 0.95);
+  --blob-1: rgba(217, 4, 41, 0.22);
+  --blob-2: rgba(217, 4, 41, 0.14);
+  --blob-3: rgba(255, 80, 80, 0.08);
+  --hero-bg: linear-gradient(135deg, #2a0b10 0%, #160c0d 55%, #0f0c0c 100%);
+  --poster-fallback: linear-gradient(155deg, #2a0d11 0%, #1a1414 55%, #120c0c 100%);
+  --chip-bg: rgba(12, 10, 10, 0.82);
 
   /* Radios y transiciones */
   --radius-sm: 10px;
@@ -67,47 +67,6 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #b3aca2;
-    --text-h: #f5efe6;
-    --text-soft: #8f877c;
-    --bg: #12100e;
-    --surface: #1b1815;
-    --surface-alt: #24201c;
-    --border: #352f28;
-    --border-strong: #4a4238;
-
-    --accent: #ef6a70;
-    --accent-strong: #f58a8f;
-    --accent-contrast: #1f0b0d;
-    --accent-bg: rgba(239, 106, 112, 0.14);
-    --accent-border: rgba(239, 106, 112, 0.45);
-
-    --gold: #e8bc63;
-    --gold-strong: #f0c877;
-    --gold-bg: rgba(232, 188, 99, 0.14);
-    --gold-border: rgba(232, 188, 99, 0.42);
-
-    --danger: #f08a8f;
-    --danger-bg: rgba(240, 138, 143, 0.13);
-    --success: #7fd1a8;
-    --success-bg: rgba(127, 209, 168, 0.13);
-    --warning: #ecc27e;
-    --warning-bg: rgba(236, 194, 126, 0.14);
-
-    --shadow: 0 24px 48px -30px rgba(0, 0, 0, 0.85);
-    --shadow-soft: 0 10px 26px -20px rgba(0, 0, 0, 0.8);
-    --shadow-hover: 0 28px 44px -22px rgba(0, 0, 0, 0.9);
-    --blob-1: rgba(184, 134, 43, 0.14);
-    --blob-2: rgba(176, 42, 50, 0.16);
-    --blob-3: rgba(120, 80, 40, 0.16);
-    --hero-bg: linear-gradient(135deg, #221c16 0%, #241719 55%, #1d1a15 100%);
-    --poster-fallback: linear-gradient(155deg, var(--accent-bg) 0%, var(--surface-alt) 55%, var(--gold-bg) 100%);
-    --chip-bg: rgba(27, 24, 21, 0.88);
-  }
 }
 
 * {

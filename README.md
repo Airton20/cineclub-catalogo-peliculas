@@ -8,9 +8,9 @@ La interfaz estÃ¡ Ã­ntegramente en espaÃ±ol. Los datos del catÃ¡logo se 
 
 - **CRUD completo de pelÃ­culas**: agregar, editar y eliminar (con confirmaciÃ³n).
 - **BÃºsqueda por tÃ­tulo** (insensible a mayÃºsculas y tildes) y **filtro por gÃ©nero** (se construye con los gÃ©neros presentes en el catÃ¡logo).
-- **ValidaciÃ³n del formulario**: campos obligatorios, aÃ±o entero entre 1888 y el aÃ±o actual, calificaciÃ³n entera de 1 a 5 y URL de pÃ³ster opcional con formato vÃ¡lido (`http://` o `https://`).
+- **ValidaciÃ³n del formulario**: campos obligatorios, aÃ±o entero entre 1888 y el aÃ±o actual, calificaciÃ³n entera de 1 a 5 y pÃ³ster opcional subido desde el dispositivo (imagen comprimida en el navegador).
 - **Resumen del catÃ¡logo**: total de pelÃ­culas, cantidad de gÃ©neros y nota media.
-- **Tarjetas con pÃ³ster**: imagen opcional con recarga diferida y marcador visual de reserva si no hay pÃ³ster o la URL falla.
+- **Tarjetas con pÃ³ster**: imagen opcional con recarga diferida y marcador visual de reserva si no hay pÃ³ster o la imagen falla.
 - **Asistente de cine con Ollama**: chat con historial, indicador Â«Pensando...Â», manejo de errores y botÃ³n Â«Limpiar chatÂ». El catÃ¡logo completo se envÃ­a como contexto en cada consulta.
 - **Describir con IA**: genera una sinopsis breve en espaÃ±ol a partir del tÃ­tulo y el aÃ±o directamente en el formulario.
 - **Persistencia local**: el catÃ¡logo se guarda automÃ¡ticamente en `localStorage` (clave `catalogo-peliculas:peliculas`). En la primera visita se cargan cuatro pelÃ­culas de ejemplo.
@@ -29,7 +29,7 @@ Cada pelÃ­cula tiene la siguiente forma:
 | `genero` | `string` | GÃ©nero libre con sugerencias (obligatorio, mÃ¡x. 40 caracteres). |
 | `calificacion` | `number` | Entero de 1 a 5 (obligatorio). |
 | `sinopsis` | `string` | Resumen de la trama (obligatorio, mÃ¡x. 1000 caracteres). |
-| `poster` | `string` | URL opcional de la imagen del pÃ³ster; cadena vacÃ­a si no se indica. |
+| `poster` | `string` | Imagen opcional del pÃ³ster como data URL (subida desde el dispositivo); cadena vacÃ­a si no se indica. |
 
 ## Requisitos
 
