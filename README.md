@@ -1,4 +1,4 @@
-﻿# CineClub · Catálogo de películas con asistente de IA local
+# CineClub · Catálogo de películas con asistente de IA local
 
 Aplicación web construida con **Vue 3 (Composition API, `<script setup>`) + Vite** con estética de sala de cine en **negro obsidiana y rojo carmesí** para gestionar tu catálogo personal de películas y conversar con un asistente experto en cine ejecutado localmente con **Ollama**.
 
