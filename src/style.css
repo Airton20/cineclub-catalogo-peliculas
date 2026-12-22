@@ -1,66 +1,71 @@
 /* ==========================================================================
    CineClub · Estilos globales
-   Paleta, tipografía y componentes base. Todos los colores se definen aquí
-   como variables CSS para mantener el tema claro/oscuro consistente.
+   Tema oscuro de sala de cine: negro obsidiana y rojo carmesí.
    ========================================================================== */
 
 :root {
   color-scheme: dark;
 
   /* Tipografía */
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Cinzel', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
 
-  /* Paleta · cine rojo y negro */
-  --text: #cfc6bd;
-  --text-h: #fff6f2;
-  --text-soft: #9a8d83;
-  --bg: #0a0909;
-  --surface: #141111;
-  --surface-alt: #1d1818;
-  --border: #322929;
-  --border-strong: #4a3b3b;
+  /* Paleta · negro obsidiana & rojo carmesí */
+  --text: #cfc5c1;
+  --text-h: #f9f2f0;
+  --text-soft: #968683;
 
-  --accent: #d90429;
-  --accent-strong: #ef233c;
+  --bg: #050404;
+  --bg-deep: #020102;
+  --surface: #110c0d;
+  --surface-elevated: #171011;
+  --surface-alt: #1b1314;
+  --surface-hover: #231719;
+  --border: #2c1e20;
+  --border-strong: #472c30;
+
+  --accent: #e50914;
+  --accent-strong: #ff2430;
+  --accent-deep: #96060e;
   --accent-contrast: #ffffff;
-  --accent-bg: rgba(217, 4, 41, 0.15);
-  --accent-border: rgba(217, 4, 41, 0.5);
+  --accent-bg: rgba(229, 9, 20, 0.14);
+  --accent-bg-strong: rgba(229, 9, 20, 0.24);
+  --accent-border: rgba(229, 9, 20, 0.48);
+  --accent-glow: rgba(229, 9, 20, 0.35);
 
-  --gold: #ff6b6b;
-  --gold-strong: #ff8f8f;
-  --gold-bg: rgba(255, 107, 107, 0.14);
-  --gold-border: rgba(255, 107, 107, 0.4);
+  --highlight: #ff545e;
+  --highlight-soft: #ff8c92;
+  --highlight-bg: rgba(255, 84, 94, 0.14);
+  --highlight-border: rgba(255, 84, 94, 0.42);
 
-  --danger: #ff4d5a;
-  --danger-bg: rgba(255, 77, 90, 0.12);
-  --success: #4fbf8f;
-  --success-bg: rgba(79, 191, 143, 0.12);
-  --warning: #ffb35c;
-  --warning-bg: rgba(255, 179, 92, 0.14);
+  --danger: #ff4552;
+  --danger-bg: rgba(255, 69, 82, 0.13);
+  --success: #45c48c;
+  --success-bg: rgba(69, 196, 140, 0.13);
 
-  /* Superficies y decoración */
-  --shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.9);
-  --shadow-soft: 0 10px 28px -20px rgba(0, 0, 0, 0.85);
-  --shadow-hover: 0 26px 44px -22px rgba(0, 0, 0, 0.95);
-  --blob-1: rgba(217, 4, 41, 0.22);
-  --blob-2: rgba(217, 4, 41, 0.14);
-  --blob-3: rgba(255, 80, 80, 0.08);
-  --hero-bg: linear-gradient(135deg, #2a0b10 0%, #160c0d 55%, #0f0c0c 100%);
-  --poster-fallback: linear-gradient(155deg, #2a0d11 0%, #1a1414 55%, #120c0c 100%);
-  --chip-bg: rgba(12, 10, 10, 0.82);
+  /* Sombras y atmósferas de sala */
+  --shadow: 0 28px 58px -28px rgba(0, 0, 0, 0.95);
+  --shadow-soft: 0 12px 30px -20px rgba(0, 0, 0, 0.9);
+  --shadow-hover: 0 26px 50px -20px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(229, 9, 20, 0.28), 0 14px 36px -18px rgba(229, 9, 20, 0.32);
+
+  --hero-bg:
+    radial-gradient(680px 340px at 88% 12%, rgba(229, 9, 20, 0.24), transparent 62%),
+    radial-gradient(560px 280px at 10% 100%, rgba(150, 6, 14, 0.22), transparent 64%),
+    linear-gradient(135deg, #1b0608 0%, #0e0708 52%, #070505 100%);
+  --poster-fallback: linear-gradient(155deg, #2b070b 0%, #160c0d 55%, #090506 100%);
+  --chip-bg: rgba(8, 5, 6, 0.84);
 
   /* Radios y transiciones */
-  --radius-sm: 10px;
+  --radius-sm: 9px;
   --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 26px;
-  --transition: 180ms ease;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --transition: 200ms cubic-bezier(0.22, 1, 0.36, 1);
 
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.55;
-  letter-spacing: 0.1px;
+  letter-spacing: 0.005em;
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -71,25 +76,48 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-color: var(--border-strong) var(--bg-deep);
+  scrollbar-width: thin;
 }
 
 html {
   scroll-behavior: smooth;
+  background: var(--bg);
 }
 
 body {
+  position: relative;
   margin: 0;
   min-height: 100vh;
   color: var(--text);
   background:
-    radial-gradient(900px 520px at 6% -8%, var(--blob-1), transparent 62%),
-    radial-gradient(820px 480px at 96% 0%, var(--blob-2), transparent 62%),
-    radial-gradient(760px 460px at 50% 112%, var(--blob-3), transparent 62%),
-    var(--bg);
+    radial-gradient(960px 560px at 10% -6%, rgba(229, 9, 20, 0.2), transparent 60%),
+    radial-gradient(840px 500px at 94% 2%, rgba(180, 10, 20, 0.16), transparent 60%),
+    radial-gradient(900px 520px at 50% 108%, rgba(150, 6, 14, 0.15), transparent 62%),
+    linear-gradient(180deg, #070505 0%, #040303 100%);
   background-attachment: fixed;
+  overflow-x: hidden;
+}
+
+/* Sutil viñeta de proyección cinematográfica */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 50% 35%, transparent 45%, rgba(0, 0, 0, 0.58) 100%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.012) 0 1px,
+      transparent 1px 4px
+    );
 }
 
 #app {
+  position: relative;
+  z-index: 1;
   min-height: 100vh;
 }
 
@@ -100,17 +128,17 @@ h3 {
   color: var(--text-h);
   font-family: var(--font-display);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.18;
 }
 
 h1 {
-  font-size: clamp(2rem, 4vw, 2.7rem);
-  letter-spacing: -0.015em;
+  font-size: clamp(2.15rem, 4.6vw, 3.25rem);
+  letter-spacing: 0.03em;
 }
 
 h2 {
-  font-size: 1.2rem;
-  letter-spacing: -0.005em;
+  font-size: 1.25rem;
+  letter-spacing: 0.015em;
 }
 
 p {
@@ -126,8 +154,27 @@ textarea {
 }
 
 ::selection {
-  background: var(--accent-bg);
-  color: var(--text-h);
+  background: var(--accent);
+  color: #fff;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-deep);
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  border: 2px solid var(--bg-deep);
+  background: var(--border-strong);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-deep);
 }
 
 /* ---------- Botones ---------- */
@@ -136,17 +183,18 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  padding: 0.58rem 1.05rem;
-  border: 1px solid transparent;
+  gap: 0.45rem;
+  padding: 0.62rem 1.12rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   background-color: var(--accent);
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.16), transparent 60%);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, transparent 55%, rgba(0, 0, 0, 0.18) 100%);
   color: var(--accent-contrast);
+  font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.25;
   cursor: pointer;
-  box-shadow: 0 10px 20px -14px var(--accent-strong);
+  box-shadow: 0 10px 26px -12px var(--accent-glow);
   transition:
     background-color var(--transition),
     border-color var(--transition),
@@ -155,8 +203,14 @@ textarea {
     transform var(--transition);
 }
 
+.btn svg {
+  flex: none;
+}
+
 .btn:hover:not(:disabled) {
   background-color: var(--accent-strong);
+  border-color: rgba(255, 140, 146, 0.35);
+  box-shadow: 0 14px 30px -10px rgba(229, 9, 20, 0.55);
   transform: translateY(-1px);
 }
 
@@ -165,7 +219,7 @@ textarea {
 }
 
 .btn:disabled {
-  opacity: 0.55;
+  opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none;
   transform: none;
@@ -177,35 +231,45 @@ textarea {
 }
 
 .btn--ghost {
-  background-color: var(--surface);
+  background-color: rgba(255, 255, 255, 0.03);
   background-image: none;
   color: var(--text-h);
-  border-color: var(--border);
+  border-color: var(--border-strong);
   box-shadow: none;
 }
 
 .btn--ghost:hover:not(:disabled) {
   background-color: var(--accent-bg);
   border-color: var(--accent-border);
-  color: var(--accent-strong);
+  color: #fff;
+  box-shadow: 0 8px 20px -14px var(--accent-glow);
 }
 
 .btn--danger {
   background-color: transparent;
   background-image: none;
-  color: var(--danger);
-  border-color: transparent;
+  color: var(--highlight);
+  border-color: rgba(255, 69, 82, 0.22);
   box-shadow: none;
 }
 
 .btn--danger:hover:not(:disabled) {
   background-color: var(--danger-bg);
+  border-color: var(--danger);
+  color: #fff;
+  box-shadow: none;
 }
 
 .btn--sm {
-  padding: 0.34rem 0.65rem;
+  padding: 0.38rem 0.7rem;
   border-radius: 9px;
-  font-size: 0.8rem;
+  font-size: 0.79rem;
+  gap: 0.32rem;
+}
+
+.btn--icon {
+  padding: 0.45rem;
+  aspect-ratio: 1;
 }
 
 /* ---------- Campos de formulario ---------- */
@@ -213,48 +277,67 @@ textarea {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.32rem;
+  gap: 0.36rem;
   min-width: 0;
 }
 
 .field > label,
 .field-head > label {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  color: var(--text-h);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-soft);
 }
 
 .field input,
 .field select,
 .field textarea {
   width: 100%;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--border);
+  padding: 0.6rem 0.78rem;
+  border: 1px solid var(--border-strong);
   border-radius: 11px;
-  background: var(--surface);
+  background: rgba(6, 4, 5, 0.85);
   color: var(--text-h);
+  font-size: 0.9rem;
   transition:
     border-color var(--transition),
     box-shadow var(--transition),
     background var(--transition);
 }
 
+.field select {
+  cursor: pointer;
+  appearance: none;
+  padding-right: 2.15rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23ff545e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 15px;
+}
+
+.field select option {
+  background: #120c0d;
+  color: var(--text-h);
+}
+
 .field textarea {
   resize: vertical;
   min-height: 6rem;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .field input:hover,
 .field select:hover,
 .field textarea:hover {
   border-color: var(--accent-border);
+  background-color: rgba(16, 10, 11, 0.95);
 }
 
 .field input::placeholder,
 .field textarea::placeholder {
   color: var(--text-soft);
-  opacity: 0.85;
+  opacity: 0.75;
 }
 
 .field input:focus,
@@ -262,6 +345,7 @@ textarea {
 .field textarea:focus {
   outline: none;
   border-color: var(--accent);
+  background-color: rgba(18, 10, 11, 0.98);
   box-shadow: 0 0 0 3px var(--accent-bg);
 }
 

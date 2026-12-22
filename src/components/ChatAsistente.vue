@@ -9,10 +9,16 @@ const props = defineProps({
   },
 })
 
+const sugerencias = [
+  '¿Qué película me recomiendas ver hoy?',
+  '¿Cuál es la mejor calificada?',
+  'Recomiéndame ciencia ficción',
+]
+
 const mensajeBienvenida = {
   rol: 'assistant',
   contenido:
-    '¡Hola! Soy tu asistente de cine. Pregúntame qué ver según tu catálogo o pídeme recomendaciones por género, ánimo o director.',
+    '¡Bienvenido a la sala! Soy tu asistente de cine. Pregúntame qué ver según tu cartelera o pídeme recomendaciones por género, ánimo o director.',
   local: true,
 }
 
@@ -66,6 +72,12 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', manejarEscape)
   document.body.style.overflow = ''
 })
+
+function usarSugerencia(texto) {
+  if (cargando.value) return
+  entrada.value = texto
+  enviar()
+}
 
 async function enviar() {
   const texto = entrada.value.trim()
@@ -141,10 +153,18 @@ function manejarTecla(event) {
       >
         <header class="chat-header">
           <div class="chat-identidad">
-            <span class="chat-avatar" aria-hidden="true">🎬</span>
+            <span class="chat-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.7 4.8L18.5 9.5l-4.8 1.7L12 16l-1.7-4.8L5.5 9.5l4.8-1.7L12 3z" />
+                <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+              </svg>
+            </span>
             <div class="chat-heading">
               <h2 id="chat-title">Asistente de cine</h2>
-              <span class="chat-badge">IA local · Ollama</span>
+              <span class="chat-badge">
+                <span class="badge-dot" aria-hidden="true"></span>
+                IA local · Ollama
+              </span>
             </div>
           </div>
           <button
@@ -153,14 +173,16 @@ function manejarTecla(event) {
             aria-label="Cerrar chat"
             @click="cerrarChat"
           >
-            ✕
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
           </button>
         </header>
 
         <div class="chat-toolbar">
           <p class="card-hint">
             {{ catalogo.length }}
-            {{ catalogo.length === 1 ? 'película' : 'películas' }} en tu catálogo
+            {{ catalogo.length === 1 ? 'película' : 'películas' }} en tu cartelera
           </p>
           <button
             type="button"
@@ -168,7 +190,7 @@ function manejarTecla(event) {
             :disabled="cargando || (mensajes.length <= 1 && !error)"
             @click="limpiarChat"
           >
-            Limpiar chat
+            Limpiar
           </button>
         </div>
 
@@ -189,11 +211,23 @@ function manejarTecla(event) {
             <p class="chat-texto">{{ mensaje.contenido }}</p>
           </div>
 
+          <div v-if="mensajes.length === 1 && !cargando" class="chat-sugerencias">
+            <button
+              v-for="sugerencia in sugerencias"
+              :key="sugerencia"
+              type="button"
+              class="sugerencia-chip"
+              @click="usarSugerencia(sugerencia)"
+            >
+              {{ sugerencia }}
+            </button>
+          </div>
+
           <div v-if="cargando" class="chat-mensaje chat-mensaje--assistant chat-pensando" role="status">
             <span class="chat-autor">Asistente</span>
             <p class="chat-texto">
               <span class="chat-puntos" aria-hidden="true"><span></span><span></span><span></span></span>
-              Pensando...
+              Pensando…
             </p>
           </div>
         </div>
@@ -210,12 +244,21 @@ function manejarTecla(event) {
             v-model="entrada"
             class="chat-input"
             rows="2"
-            placeholder="Ej. Recomiéndame algo de ciencia ficción de mi catálogo…"
+            placeholder="Ej. Recomiéndame algo de ciencia ficción…"
             :disabled="cargando"
             @keydown="manejarTecla"
           ></textarea>
-          <button type="submit" class="btn" :disabled="cargando || !entrada.trim()">
-            {{ cargando ? 'Pensando...' : 'Enviar' }}
+          <button
+            type="submit"
+            class="btn chat-send"
+            :disabled="cargando || !entrada.trim()"
+            :aria-label="cargando ? 'Pensando' : 'Enviar mensaje'"
+          >
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m22 2-7 20-4-9-9-4 20-7z" />
+              <path d="M22 2 11 13" />
+            </svg>
+            <span class="send-text">{{ cargando ? '…' : 'Enviar' }}</span>
           </button>
         </form>
       </aside>
@@ -231,8 +274,11 @@ function manejarTecla(event) {
       aria-label="Abrir asistente de cine"
       @click="abrirChat"
     >
-      <span class="chat-fab-icono" aria-hidden="true">💬</span>
-      <span class="chat-fab-texto">Asistente de cine</span>
+      <span class="chat-fab-dot" aria-hidden="true"></span>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12a8 8 0 0 1-8 8H7l-4 3 1.2-4.8A8 8 0 1 1 21 12z" />
+      </svg>
+      <span class="chat-fab-texto">Asistente IA</span>
     </button>
   </div>
 </template>
@@ -240,41 +286,43 @@ function manejarTecla(event) {
 <style scoped>
 .chat-widget {
   position: fixed;
-  right: 1.25rem;
-  bottom: 1.25rem;
+  right: 1.3rem;
+  bottom: 1.3rem;
   z-index: 50;
 }
 
 /* ---------- Botón flotante ---------- */
 
 .chat-fab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.82rem 1.2rem;
-  border: 1px solid transparent;
+  padding: 0.85rem 1.28rem;
+  border: 1px solid rgba(255, 140, 146, 0.35);
   border-radius: 999px;
-  background-color: var(--accent);
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 60%);
-  color: var(--accent-contrast);
+  background: linear-gradient(135deg, var(--accent-strong) 0%, var(--accent) 55%, var(--accent-deep) 100%);
+  color: #fff;
+  font-size: 0.9rem;
   font-weight: 700;
+  letter-spacing: 0.015em;
   line-height: 1.2;
   cursor: pointer;
   box-shadow:
-    0 16px 30px -14px var(--accent-strong),
-    var(--shadow-soft);
+    0 18px 34px -12px rgba(229, 9, 20, 0.65),
+    0 10px 24px -12px rgba(0, 0, 0, 0.9);
   transition:
-    background-color var(--transition),
     transform var(--transition),
-    box-shadow var(--transition);
+    box-shadow var(--transition),
+    border-color var(--transition);
 }
 
 .chat-fab:hover {
-  background-color: var(--accent-strong);
-  transform: translateY(-2px);
+  border-color: rgba(255, 200, 200, 0.6);
+  transform: translateY(-3px);
   box-shadow:
-    0 20px 34px -14px var(--accent-strong),
-    var(--shadow-hover);
+    0 22px 40px -12px rgba(229, 9, 20, 0.82),
+    0 12px 28px -12px rgba(0, 0, 0, 0.95);
 }
 
 .chat-fab:active {
@@ -286,9 +334,16 @@ function manejarTecla(event) {
   outline-offset: 3px;
 }
 
-.chat-fab-icono {
-  font-size: 1.15rem;
-  line-height: 1;
+.chat-fab-dot {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--accent-deep);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
 }
 
 /* ---------- Fondo oscuro ---------- */
@@ -297,8 +352,8 @@ function manejarTecla(event) {
   position: fixed;
   inset: 0;
   z-index: 55;
-  background: rgba(20, 15, 10, 0.38);
-  backdrop-filter: blur(2px);
+  background: rgba(2, 1, 2, 0.62);
+  backdrop-filter: blur(4px);
 }
 
 .chat-fondo-enter-active,
@@ -319,16 +374,18 @@ function manejarTecla(event) {
   top: 1rem;
   right: 1rem;
   bottom: 1rem;
-  width: min(420px, calc(100vw - 2rem));
+  width: min(430px, calc(100vw - 2rem));
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  padding: 1.25rem;
+  gap: 0.9rem;
+  padding: 1.3rem;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: var(--shadow-hover);
+  background: linear-gradient(180deg, #140d0e 0%, #0b0708 100%);
+  box-shadow:
+    0 32px 72px -20px rgba(0, 0, 0, 0.96),
+    0 0 0 1px rgba(229, 9, 20, 0.22);
 }
 
 .chat-panel::before {
@@ -336,14 +393,14 @@ function manejarTecla(event) {
   position: absolute;
   inset: 0 0 auto 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--accent), var(--gold));
+  background: linear-gradient(90deg, var(--accent-deep), var(--accent-strong), var(--accent-deep));
 }
 
 .chat-panel-enter-active,
 .chat-panel-leave-active {
   transition:
-    transform 280ms ease,
-    opacity 280ms ease;
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease;
 }
 
 .chat-panel-enter-from,
@@ -364,7 +421,7 @@ function manejarTecla(event) {
 .chat-identidad {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.75rem;
   min-width: 0;
 }
 
@@ -373,36 +430,46 @@ function manejarTecla(event) {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 2.6rem;
-  height: 2.6rem;
-  border: 1px solid var(--gold-border);
-  border-radius: 50%;
-  background: var(--gold-bg);
-  font-size: 1.25rem;
+  width: 2.65rem;
+  height: 2.65rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(229, 9, 20, 0.26), rgba(100, 5, 10, 0.2));
+  color: var(--highlight-soft);
 }
 
 .chat-heading {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.22rem;
   min-width: 0;
 }
 
 .chat-heading h2 {
-  font-size: 1.1rem;
+  font-size: 1.12rem;
 }
 
 .chat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
   align-self: flex-start;
-  padding: 0.12rem 0.55rem;
-  border: 1px solid var(--gold-border);
+  padding: 0.14rem 0.56rem;
+  border: 1px solid var(--accent-border);
   border-radius: 999px;
-  background: var(--gold-bg);
-  color: var(--gold-strong);
-  font-family: var(--font-body);
-  font-size: 0.66rem;
+  background: var(--accent-bg);
+  color: var(--highlight-soft);
+  font-size: 0.65rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.badge-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-strong);
 }
 
 .chat-cerrar {
@@ -410,13 +477,12 @@ function manejarTecla(event) {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 2.2rem;
-  height: 2.2rem;
-  border: 1px solid var(--border);
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--border-strong);
   border-radius: 50%;
-  background: var(--surface-alt);
+  background: rgba(20, 14, 15, 0.9);
   color: var(--text-h);
-  font-size: 0.9rem;
   cursor: pointer;
   transition:
     background-color var(--transition),
@@ -425,9 +491,9 @@ function manejarTecla(event) {
 }
 
 .chat-cerrar:hover {
-  border-color: var(--accent-border);
+  border-color: var(--accent);
   background: var(--accent-bg);
-  color: var(--accent-strong);
+  color: #fff;
 }
 
 .chat-cerrar:focus-visible {
@@ -443,7 +509,7 @@ function manejarTecla(event) {
 }
 
 .card-hint {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--text-soft);
 }
 
@@ -454,38 +520,27 @@ function manejarTecla(event) {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
-  padding: 0.9rem;
+  gap: 0.75rem;
+  padding: 0.95rem;
   overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background:
-    radial-gradient(520px 200px at 100% 0%, var(--gold-bg), transparent 70%),
-    var(--surface-alt);
-  scrollbar-color: var(--border-strong) transparent;
-  scrollbar-width: thin;
-}
-
-.chat-mensajes::-webkit-scrollbar {
-  width: 8px;
-}
-
-.chat-mensajes::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: var(--border-strong);
+    radial-gradient(460px 220px at 100% 0%, rgba(229, 9, 20, 0.14), transparent 70%),
+    rgba(6, 4, 5, 0.9);
 }
 
 .chat-mensaje {
   display: flex;
   flex-direction: column;
-  gap: 0.18rem;
+  gap: 0.2rem;
   align-self: flex-start;
   max-width: 88%;
-  padding: 0.62rem 0.85rem 0.68rem;
-  border: 1px solid var(--border);
+  padding: 0.66rem 0.9rem 0.72rem;
+  border: 1px solid var(--border-strong);
   border-radius: 16px;
   border-bottom-left-radius: 5px;
-  background: var(--surface);
+  background: var(--surface-elevated);
   box-shadow: var(--shadow-soft);
   animation: chat-aparecer 220ms ease both;
 }
@@ -495,27 +550,59 @@ function manejarTecla(event) {
   border-color: var(--accent-border);
   border-bottom-left-radius: 16px;
   border-bottom-right-radius: 5px;
-  background: linear-gradient(135deg, var(--accent-bg), color-mix(in srgb, var(--gold-bg) 55%, var(--surface)));
+  background: linear-gradient(135deg, rgba(229, 9, 20, 0.24), rgba(110, 6, 12, 0.26));
 }
 
 .chat-autor {
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--gold-strong);
+  color: var(--text-soft);
 }
 
 .chat-mensaje--user .chat-autor {
-  color: var(--accent);
+  color: var(--highlight-soft);
 }
 
 .chat-texto {
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   line-height: 1.55;
   color: var(--text-h);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.chat-sugerencias {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+}
+
+.sugerencia-chip {
+  align-self: flex-start;
+  padding: 0.44rem 0.78rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  background: rgba(229, 9, 20, 0.09);
+  color: var(--highlight-soft);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition),
+    transform var(--transition);
+}
+
+.sugerencia-chip:hover {
+  border-color: var(--accent-strong);
+  background: var(--accent);
+  color: #fff;
+  transform: translateX(3px);
 }
 
 .chat-pensando {
@@ -532,14 +619,14 @@ function manejarTecla(event) {
 
 .chat-puntos {
   display: inline-flex;
-  gap: 0.2rem;
+  gap: 0.22rem;
 }
 
 .chat-puntos span {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-strong);
   animation: chat-pulso 1.2s infinite ease-in-out;
 }
 
@@ -554,7 +641,7 @@ function manejarTecla(event) {
 @keyframes chat-aparecer {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -577,12 +664,12 @@ function manejarTecla(event) {
 
 .chat-error {
   padding: 0.65rem 0.85rem;
-  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
-  border-left: 4px solid var(--danger);
+  border: 1px solid rgba(255, 69, 82, 0.35);
+  border-left: 3px solid var(--danger);
   border-radius: var(--radius-md);
   background: var(--danger-bg);
   color: var(--danger);
-  font-size: 0.82rem;
+  font-size: 0.81rem;
   font-weight: 600;
   line-height: 1.45;
 }
@@ -598,12 +685,13 @@ function manejarTecla(event) {
 .chat-input {
   flex: 1;
   min-width: 0;
-  min-height: 3rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border);
+  min-height: 3.1rem;
+  padding: 0.62rem 0.8rem;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: rgba(6, 4, 5, 0.9);
   color: var(--text-h);
+  font-size: 0.88rem;
   line-height: 1.45;
   resize: none;
   transition:
@@ -613,7 +701,7 @@ function manejarTecla(event) {
 
 .chat-input::placeholder {
   color: var(--text-soft);
-  opacity: 0.85;
+  opacity: 0.78;
 }
 
 .chat-input:hover:not(:disabled) {
@@ -627,12 +715,12 @@ function manejarTecla(event) {
 }
 
 .chat-input:disabled {
-  opacity: 0.7;
+  opacity: 0.65;
   cursor: not-allowed;
 }
 
-.chat-form .btn {
-  padding-inline: 1.1rem;
+.chat-send {
+  padding-inline: 1rem;
 }
 
 @media (max-width: 560px) {

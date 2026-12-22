@@ -15,6 +15,8 @@ const busqueda = ref('')
 const generoFiltro = ref('')
 const orden = ref('recientes')
 const peliculaEnEdicion = ref(null)
+const peliculaEnDetalle = ref(null)
+const peliculaAEliminar = ref(null)
 const modalFormulario = ref(false)
 const notificacion = ref(null)
 
@@ -34,6 +36,13 @@ const generos = computed(() =>
   ),
 )
 
+const peliculaDestacada = computed(() => {
+  if (peliculas.value.length === 0) return null
+  return [...peliculas.value].sort(
+    (a, b) => b.calificacion - a.calificacion || b.anio - a.anio,
+  )[0]
+})
+
 const peliculasFiltradas = computed(() => {
   const termino = normalizarTexto(busqueda.value)
 
@@ -41,7 +50,10 @@ const peliculasFiltradas = computed(() => {
     if (generoFiltro.value && pelicula.genero !== generoFiltro.value) return false
     if (!termino) return true
 
-    return normalizarTexto(pelicula.titulo).includes(termino)
+    return (
+      normalizarTexto(pelicula.titulo).includes(termino) ||
+      normalizarTexto(pelicula.director).includes(termino)
+    )
   })
 
   return [...filtradas].sort((a, b) => {
@@ -61,10 +73,14 @@ const promedioCalificacion = computed(() => {
 
 const hayFiltros = computed(() => Boolean(busqueda.value.trim() || generoFiltro.value))
 
+const algunModalAbierto = computed(
+  () => modalFormulario.value || Boolean(peliculaEnDetalle.value) || Boolean(peliculaAEliminar.value),
+)
+
 const mensajeVacio = computed(() =>
   peliculas.value.length === 0
     ? 'Tu cartelera está vacía. Pulsa «Agregar película» para estrenar la primera.'
-    : 'No hay películas que coincidan con la búsqueda o el género seleccionado.',
+    : 'No hay películas que coincidan con tu búsqueda o el género seleccionado.',
 )
 
 function notificar(mensaje, tipo = 'success') {
@@ -75,9 +91,18 @@ function notificar(mensaje, tipo = 'success') {
   }, 4000)
 }
 
+function cerrarNotificacion() {
+  clearTimeout(temporizadorNotificacion)
+  notificacion.value = null
+}
+
 function handleGuardar(datos) {
   if (peliculaEnEdicion.value) {
-    actualizarPelicula(peliculaEnEdicion.value.id, datos)
+    const idEditado = peliculaEnEdicion.value.id
+    const actualizada = actualizarPelicula(idEditado, datos)
+    if (peliculaEnDetalle.value?.id === idEditado && actualizada) {
+      peliculaEnDetalle.value = actualizada
+    }
     notificar(`«${datos.titulo}» se actualizó correctamente.`)
   } else {
     agregarPelicula(datos)
@@ -93,7 +118,16 @@ function abrirAgregar() {
   modalFormulario.value = true
 }
 
+function abrirDetalle(pelicula) {
+  peliculaEnDetalle.value = pelicula
+}
+
+function cerrarDetalle() {
+  peliculaEnDetalle.value = null
+}
+
 function handleEditar(pelicula) {
+  peliculaEnDetalle.value = null
   peliculaEnEdicion.value = { ...pelicula }
   modalFormulario.value = true
 }
@@ -103,17 +137,31 @@ function cerrarModal() {
   peliculaEnEdicion.value = null
 }
 
-function handleEliminar(pelicula) {
-  const confirmado = window.confirm(
-    `¿Eliminar «${pelicula.titulo}» del catálogo? Esta acción no se puede deshacer.`,
-  )
-  if (!confirmado) return
+function solicitarEliminar(pelicula) {
+  peliculaAEliminar.value = pelicula
+}
+
+function cancelarEliminar() {
+  peliculaAEliminar.value = null
+}
+
+function confirmarEliminar() {
+  const pelicula = peliculaAEliminar.value
+  if (!pelicula) return
 
   eliminarPelicula(pelicula.id)
-  if (peliculaEnEdicion.value && peliculaEnEdicion.value.id === pelicula.id) {
+  if (peliculaEnEdicion.value?.id === pelicula.id) {
     peliculaEnEdicion.value = null
   }
+  if (peliculaEnDetalle.value?.id === pelicula.id) {
+    peliculaEnDetalle.value = null
+  }
+  peliculaAEliminar.value = null
   notificar(`«${pelicula.titulo}» se eliminó del catálogo.`, 'danger')
+}
+
+function seleccionarGenero(genero) {
+  generoFiltro.value = generoFiltro.value === genero ? '' : genero
 }
 
 function limpiarFiltros() {
@@ -123,10 +171,17 @@ function limpiarFiltros() {
 }
 
 function manejarEscape(event) {
-  if (event.key === 'Escape' && modalFormulario.value) cerrarModal()
+  if (event.key !== 'Escape') return
+  if (peliculaAEliminar.value) {
+    cancelarEliminar()
+  } else if (modalFormulario.value) {
+    cerrarModal()
+  } else if (peliculaEnDetalle.value) {
+    cerrarDetalle()
+  }
 }
 
-watch(modalFormulario, (abierto) => {
+watch(algunModalAbierto, (abierto) => {
   document.body.style.overflow = abierto ? 'hidden' : ''
 })
 
@@ -145,80 +200,224 @@ onBeforeUnmount(() => {
       :total-peliculas="peliculas.length"
       :total-generos="generos.length"
       :promedio-calificacion="promedioCalificacion"
+      :pelicula-destacada="peliculaDestacada"
+      @agregar="abrirAgregar"
+      @ver-destacada="abrirDetalle"
     />
-
-    <p
-      v-if="notificacion"
-      class="notification"
-      :class="`notification--${notificacion.tipo}`"
-      role="status"
-      aria-live="polite"
-    >
-      {{ notificacion.mensaje }}
-    </p>
 
     <main class="layout">
       <section class="card list-card" aria-labelledby="list-title">
+        <div class="film-strip" aria-hidden="true"></div>
+
         <div class="list-header">
           <div class="list-heading">
             <h2 id="list-title">
               Cartelera
               <span class="count">{{ peliculasFiltradas.length }}</span>
             </h2>
-            <p class="card-hint">Explora tu colección y filtra por título o género.</p>
+            <p class="card-hint">
+              Haz clic en cualquier póster para ver su sinopsis completa o filtra por género.
+            </p>
           </div>
           <button type="button" class="btn btn--nueva" @click="abrirAgregar">
-            <span class="btn-mas" aria-hidden="true">＋</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
             Agregar película
           </button>
         </div>
 
-        <div class="filters">
-          <div class="field">
-            <label for="buscar">Buscar por título</label>
-            <input id="buscar" v-model="busqueda" type="search" placeholder="Ej. Matrix" />
+        <div class="toolbar">
+          <div class="filters">
+            <div class="field field--buscar">
+              <label for="buscar">Buscar título o director</label>
+              <div class="input-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input
+                  id="buscar"
+                  v-model="busqueda"
+                  type="search"
+                  placeholder="Ej. Matrix, Christopher Nolan…"
+                />
+              </div>
+            </div>
+
+            <div class="field field--orden">
+              <label for="orden">Ordenar por</label>
+              <select id="orden" v-model="orden">
+                <option value="recientes">Más recientes</option>
+                <option value="calificacion">Mejor calificadas</option>
+                <option value="titulo">Título (A–Z)</option>
+              </select>
+            </div>
+
+            <button v-if="hayFiltros" type="button" class="btn btn--ghost" @click="limpiarFiltros">
+              Limpiar
+            </button>
           </div>
 
-          <div class="field">
-            <label for="filtro-genero">Género</label>
-            <select id="filtro-genero" v-model="generoFiltro">
-              <option value="">Todos</option>
-              <option v-for="genero in generos" :key="genero" :value="genero">
-                {{ genero }}
-              </option>
-            </select>
+          <div v-if="generos.length" class="genre-pills" role="group" aria-label="Filtrar por género">
+            <button
+              type="button"
+              class="pill"
+              :class="{ 'pill--activa': !generoFiltro }"
+              :aria-pressed="!generoFiltro"
+              @click="generoFiltro = ''"
+            >
+              Todos
+            </button>
+            <button
+              v-for="genero in generos"
+              :key="genero"
+              type="button"
+              class="pill"
+              :class="{ 'pill--activa': generoFiltro === genero }"
+              :aria-pressed="generoFiltro === genero"
+              @click="seleccionarGenero(genero)"
+            >
+              {{ genero }}
+            </button>
           </div>
-
-          <div class="field field--orden">
-            <label for="orden">Ordenar por</label>
-            <select id="orden" v-model="orden">
-              <option value="recientes">Más recientes</option>
-              <option value="calificacion">Mejor calificadas</option>
-              <option value="titulo">Título (A–Z)</option>
-            </select>
-          </div>
-
-          <button v-if="hayFiltros" type="button" class="btn btn--ghost" @click="limpiarFiltros">
-            Limpiar
-          </button>
         </div>
 
         <ListaPeliculas
           :peliculas="peliculasFiltradas"
           :mensaje-vacio="mensajeVacio"
+          :hay-filtros="hayFiltros"
+          @ver="abrirDetalle"
           @editar="handleEditar"
-          @eliminar="handleEliminar"
+          @eliminar="solicitarEliminar"
+          @limpiar-filtros="limpiarFiltros"
+          @agregar="abrirAgregar"
         />
       </section>
     </main>
 
     <footer class="app-footer">
-      <span aria-hidden="true">🎟️</span>
-      CineClub · Tu cine en casa
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="5" width="20" height="14" rx="2" />
+        <path d="M9 5v14M2 9.5a2.5 2.5 0 0 1 0 5M22 9.5a2.5 2.5 0 0 0 0 5" />
+      </svg>
+      <span>CineClub · Tu sala de cine en casa</span>
     </footer>
 
     <ChatAsistente :catalogo="peliculas" />
 
+    <!-- Notificación flotante -->
+    <Transition name="toast">
+      <div
+        v-if="notificacion"
+        class="toast"
+        :class="`toast--${notificacion.tipo}`"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="toast-dot" aria-hidden="true"></span>
+        <span>{{ notificacion.mensaje }}</span>
+        <button type="button" class="toast-close" aria-label="Cerrar notificación" @click="cerrarNotificacion">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </Transition>
+
+    <!-- Modal de detalle de película -->
+    <Transition name="modal">
+      <div v-if="peliculaEnDetalle" class="modal-fondo" @click.self="cerrarDetalle">
+        <article
+          class="card detail-panel modal-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="detail-title"
+        >
+          <button
+            type="button"
+            class="modal-cerrar detail-close"
+            aria-label="Cerrar ficha"
+            @click="cerrarDetalle"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+
+          <div class="detail-grid">
+            <div class="detail-poster">
+              <img
+                v-if="peliculaEnDetalle.poster"
+                :src="peliculaEnDetalle.poster"
+                :alt="`Póster de ${peliculaEnDetalle.titulo}`"
+              />
+              <div v-else class="detail-poster-fallback" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="2" y="3" width="20" height="18" rx="2" />
+                  <path d="M7 3v18M17 3v18" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="detail-info">
+              <div class="detail-badges">
+                <span class="detail-chip">{{ peliculaEnDetalle.genero }}</span>
+                <span class="detail-chip detail-chip--muted">{{ peliculaEnDetalle.anio }}</span>
+              </div>
+
+              <h2 id="detail-title" class="detail-title">{{ peliculaEnDetalle.titulo }}</h2>
+              <p class="detail-director">Dirigida por <strong>{{ peliculaEnDetalle.director }}</strong></p>
+
+              <div class="detail-rating" :aria-label="`Calificación: ${peliculaEnDetalle.calificacion} de 5`">
+                <span class="detail-stars" aria-hidden="true">
+                  <svg
+                    v-for="numero in 5"
+                    :key="numero"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    class="star"
+                    :class="{ 'star--on': numero <= peliculaEnDetalle.calificacion }"
+                    fill="currentColor"
+                  >
+                    <path d="m12 2.4 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.2l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.4z" />
+                  </svg>
+                </span>
+                <span class="detail-score">{{ peliculaEnDetalle.calificacion }} / 5</span>
+              </div>
+
+              <div class="detail-sinopsis-box">
+                <span class="detail-label">Sinopsis</span>
+                <p class="detail-sinopsis">{{ peliculaEnDetalle.sinopsis }}</p>
+              </div>
+
+              <div class="detail-actions">
+                <button type="button" class="btn" @click="handleEditar(peliculaEnDetalle)">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+                  </svg>
+                  Editar película
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--danger"
+                  @click="solicitarEliminar(peliculaEnDetalle)"
+                >
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+                  </svg>
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </Transition>
+
+    <!-- Modal del formulario -->
     <Transition name="modal">
       <div v-if="modalFormulario" class="modal-fondo" @click.self="cerrarModal">
         <section
@@ -229,14 +428,23 @@ onBeforeUnmount(() => {
         >
           <header class="modal-header">
             <div class="modal-identidad">
-              <span class="modal-icono" aria-hidden="true">{{ peliculaEnEdicion ? '✏️' : '🎬' }}</span>
+              <span class="modal-icono" aria-hidden="true">
+                <svg v-if="peliculaEnEdicion" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+                </svg>
+                <svg v-else viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="M7 4v16M17 4v16M2 12h20" />
+                </svg>
+              </span>
               <div>
                 <h2 id="form-title">{{ peliculaEnEdicion ? 'Editar película' : 'Nueva película' }}</h2>
                 <p class="card-hint">
                   {{
                     peliculaEnEdicion
                       ? 'Modifica los datos y guarda los cambios.'
-                      : 'Completa los campos para agregar una película a tu cartelera.'
+                      : 'Completa los campos para agregar un estreno a tu cartelera.'
                   }}
                 </p>
               </div>
@@ -247,7 +455,9 @@ onBeforeUnmount(() => {
               aria-label="Cerrar formulario"
               @click="cerrarModal"
             >
-              ✕
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
             </button>
           </header>
 
@@ -259,42 +469,49 @@ onBeforeUnmount(() => {
         </section>
       </div>
     </Transition>
+
+    <!-- Modal de confirmación para eliminar -->
+    <Transition name="modal">
+      <div v-if="peliculaAEliminar" class="modal-fondo modal-fondo--top" @click.self="cancelarEliminar">
+        <section
+          class="card confirm-panel modal-panel"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="confirm-title"
+          aria-describedby="confirm-desc"
+        >
+          <span class="confirm-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+            </svg>
+          </span>
+          <h2 id="confirm-title">¿Eliminar de cartelera?</h2>
+          <p id="confirm-desc" class="card-hint">
+            Se eliminará <strong>«{{ peliculaAEliminar.titulo }}»</strong> permanentemente de tu catálogo. Esta acción no se puede deshacer.
+          </p>
+          <div class="confirm-actions">
+            <button type="button" class="btn btn--ghost" @click="cancelarEliminar">
+              Cancelar
+            </button>
+            <button type="button" class="btn" @click="confirmarEliminar">
+              Sí, eliminar
+            </button>
+          </div>
+        </section>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <style scoped>
 .app-shell {
   width: 100%;
-  max-width: 1260px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 2.25rem 1.25rem 2.5rem;
+  padding: 2rem 1.25rem 2.75rem;
   display: flex;
   flex-direction: column;
-  gap: 1.6rem;
-}
-
-.notification {
-  padding: 0.8rem 1rem 0.8rem 1.1rem;
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-  border-left-width: 4px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  box-shadow: var(--shadow-soft);
-}
-
-.notification--success {
-  color: var(--success);
-  background: var(--success-bg);
-  border-color: color-mix(in srgb, var(--success) 30%, transparent);
-  border-left-color: var(--success);
-}
-
-.notification--danger {
-  color: var(--danger);
-  background: var(--danger-bg);
-  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
-  border-left-color: var(--danger);
+  gap: 1.65rem;
 }
 
 .layout {
@@ -306,11 +523,11 @@ onBeforeUnmount(() => {
 .card {
   display: flex;
   flex-direction: column;
-  gap: 0.95rem;
-  padding: 1.5rem;
-  border: 1px solid var(--border);
+  gap: 1.15rem;
+  padding: 1.65rem;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
-  background: var(--surface);
+  background: linear-gradient(180deg, rgba(20, 14, 15, 0.94) 0%, rgba(12, 8, 9, 0.97) 100%);
   box-shadow: var(--shadow);
 }
 
@@ -320,26 +537,30 @@ onBeforeUnmount(() => {
 
 .list-card {
   position: relative;
-  border-top: 3px solid var(--accent);
   overflow: hidden;
 }
 
-.list-card::after {
-  content: '';
+/* Perforación superior estilo cinta de cine */
+.film-strip {
   position: absolute;
   inset: 0 0 auto 0;
-  height: 3px;
-  background: repeating-linear-gradient(
+  height: 12px;
+  background-color: rgba(229, 9, 20, 0.14);
+  border-bottom: 1px solid rgba(229, 9, 20, 0.3);
+  background-image: repeating-linear-gradient(
     90deg,
-    var(--accent) 0 14px,
-    transparent 14px 24px
+    transparent 0 10px,
+    rgba(6, 4, 4, 0.9) 10px 20px,
+    transparent 20px 30px
   );
-  opacity: 0.55;
+  background-size: 30px 6px;
+  background-repeat: repeat-x;
+  background-position: center;
   pointer-events: none;
 }
 
 .card-hint {
-  font-size: 0.85rem;
+  font-size: 0.87rem;
   color: var(--text-soft);
 }
 
@@ -348,7 +569,8 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.9rem;
+  gap: 1rem;
+  padding-top: 0.45rem;
 }
 
 .list-heading {
@@ -360,74 +582,213 @@ onBeforeUnmount(() => {
 .list-heading h2 {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  font-size: 1.45rem;
+  gap: 0.6rem;
+  font-size: 1.55rem;
 }
 
 .count {
-  display: inline-block;
-  padding: 0.1rem 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.8rem;
+  padding: 0.12rem 0.58rem;
   border-radius: 999px;
   font-family: var(--font-body);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 700;
-  color: var(--accent-strong);
-  background: var(--accent-bg);
+  color: #fff;
+  background: var(--accent-bg-strong);
   border: 1px solid var(--accent-border);
-  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
 }
 
 .btn--nueva {
-  padding: 0.7rem 1.2rem;
+  padding: 0.72rem 1.25rem;
   border-radius: 999px;
   font-weight: 700;
-  letter-spacing: 0.01em;
-  box-shadow:
-    0 12px 26px -14px var(--accent-strong),
-    var(--shadow-soft);
 }
 
-.btn-mas {
-  font-size: 1.05rem;
-  line-height: 1;
-  font-weight: 700;
+/* ---------- Barra de búsqueda y géneros ---------- */
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: rgba(8, 5, 6, 0.72);
 }
 
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 0.75rem;
-  padding: 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-alt);
+  gap: 0.8rem;
 }
 
-.filters .field {
-  flex: 1 1 190px;
+.field--buscar {
+  flex: 1 1 260px;
 }
 
-.filters .field--orden {
-  flex: 0 1 200px;
+.field--orden {
+  flex: 0 1 215px;
 }
 
-.filters .btn {
-  margin-bottom: 1px;
+.input-icon {
+  position: relative;
 }
+
+.input-icon svg {
+  position: absolute;
+  left: 0.78rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--highlight);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.input-icon input {
+  padding-left: 2.35rem;
+}
+
+.genre-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.pill {
+  padding: 0.36rem 0.82rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: rgba(20, 14, 15, 0.85);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition),
+    transform var(--transition),
+    box-shadow var(--transition);
+}
+
+.pill:hover {
+  border-color: var(--accent-border);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.pill--activa {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 6px 18px -8px rgba(229, 9, 20, 0.8);
+}
+
+.pill:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 2px;
+}
+
+/* ---------- Pie de página ---------- */
 
 .app-footer {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  padding-top: 0.35rem;
-  font-size: 0.8rem;
-  letter-spacing: 0.04em;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--text-soft);
 }
 
-/* ---------- Modal del formulario ---------- */
+.app-footer svg {
+  color: var(--accent-strong);
+}
+
+/* ---------- Notificación flotante ---------- */
+
+.toast {
+  position: fixed;
+  left: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 95;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  max-width: min(440px, calc(100vw - 2.5rem));
+  padding: 0.78rem 0.85rem 0.78rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: rgba(14, 9, 10, 0.96);
+  backdrop-filter: blur(12px);
+  color: var(--text-h);
+  font-size: 0.86rem;
+  font-weight: 600;
+  box-shadow: 0 20px 44px -16px rgba(0, 0, 0, 0.92);
+}
+
+.toast-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.toast--success {
+  border-color: rgba(69, 196, 140, 0.42);
+}
+
+.toast--success .toast-dot {
+  background: var(--success);
+  box-shadow: 0 0 10px var(--success);
+}
+
+.toast--danger {
+  border-color: rgba(255, 69, 82, 0.48);
+}
+
+.toast--danger .toast-dot {
+  background: var(--danger);
+  box-shadow: 0 0 10px var(--danger);
+}
+
+.toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.toast-close:hover {
+  color: #fff;
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  transform: translateY(16px);
+  opacity: 0;
+}
+
+/* ---------- Modales ---------- */
 
 .modal-fondo {
   position: fixed;
@@ -437,19 +798,22 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(5, 3, 3, 0.72);
-  backdrop-filter: blur(4px);
+  background: rgba(2, 1, 2, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.modal-fondo--top {
+  z-index: 90;
 }
 
 .modal-panel {
-  width: min(580px, 100%);
+  position: relative;
+  width: min(600px, 100%);
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
-  padding: 1.5rem;
+  padding: 1.55rem;
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-hover);
-  scrollbar-color: var(--border-strong) transparent;
-  scrollbar-width: thin;
+  box-shadow: 0 32px 70px -20px rgba(0, 0, 0, 0.96), 0 0 0 1px rgba(229, 9, 20, 0.25);
 }
 
 .modal-header {
@@ -462,7 +826,7 @@ onBeforeUnmount(() => {
 .modal-identidad {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.8rem;
   min-width: 0;
 }
 
@@ -474,13 +838,13 @@ onBeforeUnmount(() => {
   width: 2.7rem;
   height: 2.7rem;
   border: 1px solid var(--accent-border);
-  border-radius: 50%;
+  border-radius: 12px;
   background: var(--accent-bg);
-  font-size: 1.3rem;
+  color: var(--accent-strong);
 }
 
 .modal-header h2 {
-  font-size: 1.25rem;
+  font-size: 1.28rem;
 }
 
 .modal-cerrar {
@@ -488,13 +852,12 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 2.2rem;
-  height: 2.2rem;
-  border: 1px solid var(--border);
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--border-strong);
   border-radius: 50%;
-  background: var(--surface-alt);
+  background: rgba(20, 14, 15, 0.9);
   color: var(--text-h);
-  font-size: 0.9rem;
   cursor: pointer;
   transition:
     background-color var(--transition),
@@ -503,14 +866,203 @@ onBeforeUnmount(() => {
 }
 
 .modal-cerrar:hover {
-  border-color: var(--accent-border);
+  border-color: var(--accent);
   background: var(--accent-bg);
-  color: var(--accent-strong);
+  color: #fff;
 }
 
 .modal-cerrar:focus-visible {
   outline: 3px solid var(--accent-border);
   outline-offset: 2px;
+}
+
+/* ---------- Modal de detalle ---------- */
+
+.detail-panel {
+  width: min(760px, 100%);
+  padding: 1.65rem;
+  border-top: 3px solid var(--accent);
+}
+
+.detail-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 2;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 235px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.detail-poster {
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--poster-fallback);
+  box-shadow: 0 20px 38px -18px rgba(0, 0, 0, 0.92);
+}
+
+.detail-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detail-poster-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
+}
+
+.detail-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-right: 2rem;
+}
+
+.detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.detail-chip {
+  padding: 0.24rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--highlight-soft);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.detail-chip--muted {
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-h);
+}
+
+.detail-title {
+  font-size: clamp(1.5rem, 3vw, 2.05rem);
+  line-height: 1.15;
+}
+
+.detail-director {
+  font-size: 0.9rem;
+  color: var(--text-soft);
+}
+
+.detail-director strong {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.detail-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.detail-stars {
+  display: inline-flex;
+  gap: 0.12rem;
+}
+
+.star {
+  color: #362427;
+}
+
+.star--on {
+  color: var(--accent-strong);
+  filter: drop-shadow(0 0 6px rgba(229, 9, 20, 0.55));
+}
+
+.detail-score {
+  font-weight: 700;
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-sinopsis-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: rgba(6, 4, 5, 0.7);
+}
+
+.detail-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--highlight-soft);
+}
+
+.detail-sinopsis {
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.3rem;
+}
+
+/* ---------- Modal de confirmación ---------- */
+
+.confirm-panel {
+  width: min(420px, 100%);
+  align-items: center;
+  text-align: center;
+  gap: 0.85rem;
+  border-top: 3px solid var(--accent);
+}
+
+.confirm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 69, 82, 0.45);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.confirm-panel strong {
+  color: var(--text-h);
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.65rem;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.confirm-actions .btn {
+  flex: 1 1 0;
 }
 
 .modal-enter-active,
@@ -521,7 +1073,7 @@ onBeforeUnmount(() => {
 .modal-enter-active .modal-panel,
 .modal-leave-active .modal-panel {
   transition:
-    transform 220ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 220ms ease;
 }
 
@@ -532,14 +1084,29 @@ onBeforeUnmount(() => {
 
 .modal-enter-from .modal-panel,
 .modal-leave-to .modal-panel {
-  transform: translateY(16px) scale(0.98);
+  transform: translateY(16px) scale(0.97);
   opacity: 0;
+}
+
+@media (max-width: 680px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-poster {
+    max-width: 210px;
+    margin: 0 auto;
+  }
+
+  .detail-info {
+    padding-right: 0;
+  }
 }
 
 @media (max-width: 560px) {
   .app-shell {
-    padding: 1.25rem 0.85rem 2rem;
-    gap: 1.15rem;
+    padding: 1.15rem 0.85rem 2.2rem;
+    gap: 1.2rem;
   }
 
   .card {
@@ -547,11 +1114,11 @@ onBeforeUnmount(() => {
     border-radius: var(--radius-lg);
   }
 
-  .filters {
-    padding: 0.75rem;
+  .toolbar {
+    padding: 0.8rem;
   }
 
-  .filters .field--orden {
+  .field--orden {
     flex: 1 1 190px;
   }
 
@@ -560,8 +1127,15 @@ onBeforeUnmount(() => {
   }
 
   .modal-panel {
-    padding: 1.1rem;
+    padding: 1.15rem;
     border-radius: var(--radius-lg);
+  }
+
+  .toast {
+    left: 0.85rem;
+    right: 0.85rem;
+    bottom: 4.8rem;
+    max-width: none;
   }
 }
 </style>
