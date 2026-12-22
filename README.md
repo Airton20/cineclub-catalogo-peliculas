@@ -1,14 +1,34 @@
 # CineClub · Catálogo de películas con asistente de IA local
 
+**Repositorio oficial:** [github.com/Airton20/cineclub-catalogo-peliculas](https://github.com/Airton20/cineclub-catalogo-peliculas)
+
 Aplicación web construida con **Vue 3 (Composition API, `<script setup>`) + Vite** con estética de sala de cine en **negro obsidiana y rojo carmesí** para gestionar tu catálogo personal de películas y conversar con un asistente experto en cine ejecutado localmente con **Ollama**.
 
 La interfaz está íntegramente en español. Los datos del catálogo se guardan en el navegador (`localStorage`) y las peticiones a la IA pasan directo a Ollama en `localhost` o por el proxy `/ollama` de Vite cuando entras desde la IP de la red local.
 
 ---
 
+## Tecnologías y herramientas usadas
+
+| Tecnología / herramienta | Uso en el proyecto |
+| --- | --- |
+| **Vue 3.5** (`<script setup>`, Composition API) | Componentes reactivos, estado, computed, watch y transiciones. |
+| **Vite 8** + `@vitejs/plugin-vue` | Servidor de desarrollo, recarga en caliente y compilación de producción. |
+| **JavaScript ES Modules** | Lógica de componentes, composables y servicios. |
+| **CSS3** (variables CSS, grid, flexbox, transiciones) | Tema visual rojo/negro, diseño responsive y animaciones ligeras. |
+| **HTML5 Canvas API** + **FileReader / File API** | Subida de póster desde el dispositivo, redimensionado (máx. 600×900) y conversión a WebP/JPEG. |
+| **Web Storage (`localStorage`)** | Persistencia del catálogo, películas destacadas y migración de películas de ejemplo. |
+| **Fetch API + `AbortController`** | Cliente del chat con Ollama, timeout de 120 s y mensajes de error claros. |
+| **Ollama** (`POST /api/chat`) | Asistente de cine con IA local; modelo configurable (por defecto `qwen2.5-coder:1.5b`). |
+| **Proxy de Vite** (`/ollama`) | Acceso al chat desde otros dispositivos de la red local sin exponer Ollama ni configurar CORS. |
+| **SVG** | Pósters de ejemplo, iconos e interfaz escalable. |
+| **Git / GitHub** | Control de versiones y publicación del proyecto. |
+
+---
+
 ## Funcionalidades principales
 
-- **Tema cine rojo y negro**: paleta negro obsidiana y rojo carmesí, viñeta de proyección, cabecera tipo marquesina con luces animadas y tarjeta interactiva de **Función destacada**.
+- **Tema cine rojo y negro**: paleta negro obsidiana y rojo carmesí, cabecera tipo marquesina con luces de neón y tarjeta interactiva de **Función destacada**.
 - **CRUD completo de películas**: agregar, ver ficha completa, editar y eliminar con **modal de confirmación**.
 - **Filtros rápidos y ordenamiento**: búsqueda por título o director (insensible a mayúsculas y tildes), **botones rápidos por género** y orden por más recientes, mejor calificadas o título (A–Z).
 - **Modal de ficha completa**: haz clic en cualquier póster (o en la función destacada) para ver la sinopsis completa, calificación y acciones rápidas.
@@ -17,11 +37,33 @@ La interfaz está íntegramente en español. Los datos del catálogo se guardan 
   - **Selector interactivo de estrellas (1–5)** con vista previa y navegación completa con teclado (flechas, `Home` y `End`).
   - Contador de caracteres para la sinopsis (`0 / 1000`).
   - **Subir póster desde tu dispositivo** (JPG, PNG, WebP, GIF o AVIF) con vista previa, opción de cambiarlo o quitarlo y optimización automática de la imagen.
-- **Función destacada elegible**: el botón **«Poner en destacada»** abre un selector con tus películas para escoger cuál aparece en el encabezado; la elección se recuerda en `localStorage`.
-- **Asistente de cine con Ollama (panel lateral)**: chat con historial, chips de **sugerencias rápidas**, indicador de carga, manejo claro de errores y limpieza de conversación. El asistente conoce el total actualizado de películas (incluidas las eliminaciones), responde con exactitud cuántas hay y cuáles son, indica la mejor calificada (o las empatadas con más estrellas) y el panel muestra si Ollama es **local** o **remoto** según la configuración.
-- **Carga sin dependencias externas**: tipografías del sistema; no se hacen peticiones a Google Fonts al abrir la aplicación.
-- **Notificaciones flotantes (*toast*)**: confirmaciones discretas al crear, actualizar o eliminar películas.
+- **Función destacada elegible**: el botón **«Poner en destacada»** abre un selector con tus películas para escoger cuál aparece en el encabezado; la elección se recuerda en `localStorage` y, si se elimina, se elige automáticamente la mejor calificada.
+- **Asistente de cine con Ollama (panel lateral)**:
+  - Chat con historial, chips de **sugerencias rápidas**, indicador de carga, manejo claro de errores y limpieza de conversación.
+  - La insignia indica si Ollama es **local**, **local con proxy de Vite** o **remoto** (según `VITE_OLLAMA_URL`), con tooltip del modelo y endpoint.
+  - Responde con exactitud cuántas películas hay y cuáles son, actualizándose al instante al agregar o eliminar películas.
+  - Indica la mejor calificada: si hay una o varias con 5 estrellas lo dice y las nombra; si ninguna tiene 5 estrellas, muestra las de mayor calificación (incluidos empates).
+  - Si le preguntan qué modelo o versión de IA usa, responde con el modelo configurado (`qwen2.5-coder:1.5b` por defecto).
+- **Rendimiento y accesibilidad**: sin peticiones externas (fuentes del sistema), sin efectos pesados de desenfoque/filtros, bloqueo de scroll compartido entre modales y chat, cierre con `Escape`, etiquetas ARIA y soporte de movimiento reducido.
+- **Notificaciones flotantes (*toast*)**: confirmaciones discretas al crear, actualizar, eliminar o cambiar la destacada.
 - **Persistencia local**: guardado automático en `localStorage` (clave `catalogo-peliculas:peliculas`). La primera visita carga 12 películas de ejemplo y los catálogos existentes reciben una vez las 8 nuevas.
+
+### Películas de ejemplo incluidas
+
+| Título | Año | Género | Calificación |
+| --- | --- | --- | --- |
+| Matrix | 1999 | Ciencia ficción | 5/5 |
+| El laberinto del fauno | 2006 | Fantasía | 5/5 |
+| Cinema Paradiso | 1988 | Drama | 5/5 |
+| Interestelar | 2014 | Ciencia ficción | 4/5 |
+| El padrino | 1972 | Drama | 5/5 |
+| Pulp Fiction | 1994 | Thriller | 5/5 |
+| El viaje de Chihiro | 2001 | Animación | 5/5 |
+| Parásitos | 2019 | Thriller | 5/5 |
+| El señor de los anillos: La comunidad del anillo | 2001 | Fantasía | 5/5 |
+| Ciudad de Dios | 2002 | Drama | 4/5 |
+| Whiplash | 2014 | Drama | 4/5 |
+| Coco | 2017 | Animación | 4/5 |
 
 ---
 
@@ -168,7 +210,7 @@ En el formulario **«Agregar película»** puedes pulsar **«Elegir foto de tu d
 
 | Variable | Valor por defecto | Descripción |
 | --- | --- | --- |
-| `VITE_OLLAMA_MODEL` | `qwen2.5-coder:1.5b` | Modelo de Ollama para chat y sinopsis automáticas. |
+| `VITE_OLLAMA_MODEL` | `qwen2.5-coder:1.5b` | Modelo de Ollama para el asistente. |
 | `VITE_OLLAMA_URL` | Automático | URL del endpoint `/api/chat` de Ollama. Defínela solo si usas otro host/puerto o sirves `dist/` sin el proxy de Vite. |
 
 > Las variables `VITE_` son públicas en el cliente; no guardes credenciales ni secretos en ellas. Reinicia Vite tras editar `.env`.
@@ -190,11 +232,19 @@ En el formulario **«Agregar película»** puedes pulsar **«Elegir foto de tu d
 ```text
 cineclub-catalogo-peliculas/
 ├── public/
-│   ├── posters/                  # Pósters SVG compartidos en red local
+│   ├── posters/                  # 12 pósters SVG de ejemplo
 │   │   ├── cinema-paradiso.svg
+│   │   ├── ciudad-de-dios.svg
+│   │   ├── coco.svg
 │   │   ├── el-laberinto-del-fauno.svg
+│   │   ├── el-padrino.svg
+│   │   ├── el-senor-de-los-anillos.svg
+│   │   ├── el-viaje-de-chihiro.svg
 │   │   ├── interestelar.svg
-│   │   └── matrix.svg
+│   │   ├── matrix.svg
+│   │   ├── parasitos.svg
+│   │   ├── pulp-fiction.svg
+│   │   └── whiplash.svg
 │   └── favicon.svg               # Icono de la aplicación
 ├── src/
 │   ├── components/
@@ -239,6 +289,8 @@ cineclub-catalogo-peliculas/
 ---
 
 ## Cómo contribuir / subir cambios con SSH
+
+Repositorio: [https://github.com/Airton20/cineclub-catalogo-peliculas](https://github.com/Airton20/cineclub-catalogo-peliculas)
 
 Si configuras una llave SSH para GitHub (`~/.ssh/id_ed25519`), cambia el remoto a SSH y publica tus cambios:
 
