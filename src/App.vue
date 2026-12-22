@@ -10,15 +10,53 @@ import {
   eliminarPelicula,
   peliculas,
 } from './composables/usePeliculas'
+import { useBloqueoScroll } from './composables/useBloqueoScroll'
 
 const busqueda = ref('')
 const generoFiltro = ref('')
 const orden = ref('recientes')
 const peliculaEnEdicion = ref(null)
 const peliculaEnDetalle = ref(null)
+const posterDetalleError = ref(false)
 const peliculaAEliminar = ref(null)
 const modalFormulario = ref(false)
+const modalDestacada = ref(false)
+const peliculaDestacadaId = ref('')
 const notificacion = ref(null)
+
+const CLAVE_DESTACADA = 'catalogo-peliculas:destacada'
+
+function cargarDestacadaId() {
+  try {
+    return localStorage.getItem(CLAVE_DESTACADA) || ''
+  } catch {
+    return ''
+  }
+}
+
+peliculaDestacadaId.value = cargarDestacadaId()
+
+watch(peliculaDestacadaId, (id) => {
+  try {
+    if (id) localStorage.setItem(CLAVE_DESTACADA, id)
+    else localStorage.removeItem(CLAVE_DESTACADA)
+  } catch (error) {
+    console.warn('No se pudo guardar la película destacada.', error)
+  }
+})
+
+watch(peliculas, (lista) => {
+  if (peliculaDestacadaId.value && !lista.some((p) => p.id === peliculaDestacadaId.value)) {
+    peliculaDestacadaId.value = ''
+  }
+})
+
+watch(
+  () => peliculaEnDetalle.value?.poster,
+  () => {
+    posterDetalleError.value = false
+  },
+)
 
 let temporizadorNotificacion = null
 
@@ -38,6 +76,10 @@ const generos = computed(() =>
 
 const peliculaDestacada = computed(() => {
   if (peliculas.value.length === 0) return null
+
+  const elegida = peliculas.value.find((pelicula) => pelicula.id === peliculaDestacadaId.value)
+  if (elegida) return elegida
+
   return [...peliculas.value].sort(
     (a, b) => b.calificacion - a.calificacion || b.anio - a.anio,
   )[0]
@@ -74,7 +116,11 @@ const promedioCalificacion = computed(() => {
 const hayFiltros = computed(() => Boolean(busqueda.value.trim() || generoFiltro.value))
 
 const algunModalAbierto = computed(
-  () => modalFormulario.value || Boolean(peliculaEnDetalle.value) || Boolean(peliculaAEliminar.value),
+  () =>
+    modalFormulario.value ||
+    modalDestacada.value ||
+    Boolean(peliculaEnDetalle.value) ||
+    Boolean(peliculaAEliminar.value),
 )
 
 const mensajeVacio = computed(() =>
@@ -137,6 +183,21 @@ function cerrarModal() {
   peliculaEnEdicion.value = null
 }
 
+function abrirSelectorDestacada() {
+  if (peliculas.value.length === 0) return
+  modalDestacada.value = true
+}
+
+function cerrarSelectorDestacada() {
+  modalDestacada.value = false
+}
+
+function elegirDestacada(pelicula) {
+  peliculaDestacadaId.value = pelicula.id
+  modalDestacada.value = false
+  notificar(`«${pelicula.titulo}» es ahora la función destacada.`)
+}
+
 function solicitarEliminar(pelicula) {
   peliculaAEliminar.value = pelicula
 }
@@ -176,21 +237,20 @@ function manejarEscape(event) {
     cancelarEliminar()
   } else if (modalFormulario.value) {
     cerrarModal()
+  } else if (modalDestacada.value) {
+    cerrarSelectorDestacada()
   } else if (peliculaEnDetalle.value) {
     cerrarDetalle()
   }
 }
 
-watch(algunModalAbierto, (abierto) => {
-  document.body.style.overflow = abierto ? 'hidden' : ''
-})
+useBloqueoScroll(algunModalAbierto)
 
 onMounted(() => window.addEventListener('keydown', manejarEscape))
 
 onBeforeUnmount(() => {
   clearTimeout(temporizadorNotificacion)
   window.removeEventListener('keydown', manejarEscape)
-  document.body.style.overflow = ''
 })
 </script>
 
@@ -201,7 +261,7 @@ onBeforeUnmount(() => {
       :total-generos="generos.length"
       :promedio-calificacion="promedioCalificacion"
       :pelicula-destacada="peliculaDestacada"
-      @agregar="abrirAgregar"
+      @elegir-destacada="abrirSelectorDestacada"
       @ver-destacada="abrirDetalle"
     />
 
@@ -325,6 +385,75 @@ onBeforeUnmount(() => {
       </div>
     </Transition>
 
+    <!-- Modal para elegir película destacada -->
+    <Transition name="modal">
+      <div v-if="modalDestacada" class="modal-fondo" @click.self="cerrarSelectorDestacada">
+        <section
+          class="card destacada-panel modal-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="destacada-title"
+        >
+          <header class="modal-header">
+            <div class="modal-identidad">
+              <span class="modal-icono" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="m12 2.4 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.2l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.4z" />
+                </svg>
+              </span>
+              <div>
+                <h2 id="destacada-title">Poner en destacada</h2>
+                <p class="card-hint">Elige una película de tu cartelera para mostrarla en el encabezado.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="modal-cerrar"
+              aria-label="Cerrar selector de destacada"
+              @click="cerrarSelectorDestacada"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </header>
+
+          <div class="destacada-grid" role="list">
+            <button
+              v-for="pelicula in peliculas"
+              :key="pelicula.id"
+              type="button"
+              class="destacada-opcion"
+              :class="{ 'destacada-opcion--activa': peliculaDestacada?.id === pelicula.id }"
+              :aria-label="`Destacar ${pelicula.titulo}`"
+              @click="elegirDestacada(pelicula)"
+            >
+              <span class="destacada-poster">
+                <img
+                  v-if="pelicula.poster"
+                  :src="pelicula.poster"
+                  alt=""
+                  loading="lazy"
+                />
+                <svg v-else viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <rect x="2" y="3" width="20" height="18" rx="2" />
+                  <path d="M7 3v18M17 3v18" />
+                </svg>
+              </span>
+              <span class="destacada-info">
+                <strong>{{ pelicula.titulo }}</strong>
+                <span>{{ pelicula.anio }} · {{ pelicula.genero }}</span>
+                <span>★ {{ pelicula.calificacion }}/5</span>
+              </span>
+              <span v-if="peliculaDestacada?.id === pelicula.id" class="destacada-actual">
+                Destacada
+              </span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </Transition>
+
     <!-- Modal de detalle de película -->
     <Transition name="modal">
       <div v-if="peliculaEnDetalle" class="modal-fondo" @click.self="cerrarDetalle">
@@ -348,9 +477,10 @@ onBeforeUnmount(() => {
           <div class="detail-grid">
             <div class="detail-poster">
               <img
-                v-if="peliculaEnDetalle.poster"
+                v-if="peliculaEnDetalle.poster && !posterDetalleError"
                 :src="peliculaEnDetalle.poster"
                 :alt="`Póster de ${peliculaEnDetalle.titulo}`"
+                @error="posterDetalleError = true"
               />
               <div v-else class="detail-poster-fallback" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -726,12 +856,11 @@ onBeforeUnmount(() => {
   padding: 0.78rem 0.85rem 0.78rem 1rem;
   border: 1px solid var(--border-strong);
   border-radius: 14px;
-  background: rgba(14, 9, 10, 0.96);
-  backdrop-filter: blur(12px);
+  background: rgba(14, 9, 10, 0.98);
   color: var(--text-h);
   font-size: 0.86rem;
   font-weight: 600;
-  box-shadow: 0 20px 44px -16px rgba(0, 0, 0, 0.92);
+  box-shadow: 0 12px 26px -16px rgba(0, 0, 0, 0.9);
 }
 
 .toast-dot {
@@ -798,8 +927,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(2, 1, 2, 0.78);
-  backdrop-filter: blur(6px);
+  background: rgba(2, 1, 2, 0.86);
 }
 
 .modal-fondo--top {
@@ -813,7 +941,7 @@ onBeforeUnmount(() => {
   overflow-y: auto;
   padding: 1.55rem;
   border-radius: var(--radius-xl);
-  box-shadow: 0 32px 70px -20px rgba(0, 0, 0, 0.96), 0 0 0 1px rgba(229, 9, 20, 0.25);
+  box-shadow: 0 24px 50px -22px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(229, 9, 20, 0.22);
 }
 
 .modal-header {
@@ -876,6 +1004,107 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
+/* ---------- Modal de destacada ---------- */
+
+.destacada-panel {
+  width: min(680px, 100%);
+  border-top: 3px solid var(--accent);
+}
+
+.destacada-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.65rem;
+  max-height: min(430px, calc(100vh - 15rem));
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.destacada-opcion {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+  color: var(--text-h);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--transition),
+    background-color var(--transition);
+}
+
+.destacada-opcion:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.destacada-opcion:focus-visible {
+  outline: 3px solid var(--accent-border);
+  outline-offset: 2px;
+}
+
+.destacada-opcion--activa {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.destacada-poster {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 52px;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--poster-fallback);
+  color: var(--accent);
+}
+
+.destacada-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.destacada-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+  font-size: 0.72rem;
+  color: var(--text-soft);
+}
+
+.destacada-info strong {
+  font-size: 0.86rem;
+  line-height: 1.25;
+  color: var(--text-h);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.destacada-actual {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  background: rgba(8, 5, 6, 0.9);
+  color: var(--highlight-soft);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
 /* ---------- Modal de detalle ---------- */
 
 .detail-panel {
@@ -904,7 +1133,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-strong);
   background: var(--poster-fallback);
-  box-shadow: 0 20px 38px -18px rgba(0, 0, 0, 0.92);
+  box-shadow: 0 12px 24px -16px rgba(0, 0, 0, 0.9);
 }
 
 .detail-poster img {
@@ -986,7 +1215,6 @@ onBeforeUnmount(() => {
 
 .star--on {
   color: var(--accent-strong);
-  filter: drop-shadow(0 0 6px rgba(229, 9, 20, 0.55));
 }
 
 .detail-score {
@@ -1090,6 +1318,10 @@ onBeforeUnmount(() => {
 
 @media (max-width: 680px) {
   .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .destacada-grid {
     grid-template-columns: 1fr;
   }
 

@@ -1,6 +1,11 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { preguntarAsistente } from '../services/ollama'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useBloqueoScroll } from '../composables/useBloqueoScroll'
+import {
+  obtenerInfoOllama,
+  preguntarAsistente,
+  responderConsultaCatalogo,
+} from '../services/ollama'
 
 const props = defineProps({
   catalogo: {
@@ -10,10 +15,22 @@ const props = defineProps({
 })
 
 const sugerencias = [
+  '¿Cuántas películas hay en mi cartelera?',
   '¿Qué película me recomiendas ver hoy?',
   '¿Cuál es la mejor calificada?',
   'Recomiéndame ciencia ficción',
 ]
+
+const infoOllama = obtenerInfoOllama()
+
+const etiquetaOllama = computed(() => {
+  if (!infoOllama.esLocal) return 'IA remota · Ollama'
+  return infoOllama.usaProxy ? 'IA local · Ollama (proxy)' : 'IA local · Ollama'
+})
+
+const detalleOllama = computed(
+  () => `${infoOllama.modelo} · ${infoOllama.url}`,
+)
 
 const mensajeBienvenida = {
   rol: 'assistant',
@@ -45,9 +62,7 @@ async function desplazarAlFinal() {
 
 watch(mensajes, desplazarAlFinal, { deep: true })
 
-watch(abierto, (valor) => {
-  document.body.style.overflow = valor ? 'hidden' : ''
-})
+useBloqueoScroll(abierto)
 
 function abrirChat() {
   abierto.value = true
@@ -70,7 +85,6 @@ onMounted(() => window.addEventListener('keydown', manejarEscape))
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', manejarEscape)
-  document.body.style.overflow = ''
 })
 
 function usarSugerencia(texto) {
@@ -90,26 +104,36 @@ async function enviar() {
       content: mensaje.contenido,
     }))
 
-  mensajes.value.push({
+  const mensajeUsuario = {
     id: crearId('usuario'),
     rol: 'user',
     contenido: texto,
-  })
+  }
+  mensajes.value.push(mensajeUsuario)
   entrada.value = ''
   error.value = ''
   cargando.value = true
 
   try {
-    const respuesta = await preguntarAsistente({
-      historial: [...historial, { role: 'user', content: texto }],
-      catalogo: props.catalogo,
-    })
+    const respuestaLocal = responderConsultaCatalogo(texto, props.catalogo)
+    const respuesta =
+      respuestaLocal ??
+      (await preguntarAsistente({
+        historial: [...historial, { role: 'user', content: texto }],
+        catalogo: props.catalogo,
+      }))
     mensajes.value.push({
       id: crearId('asistente'),
       rol: 'assistant',
       contenido: respuesta,
+      local: Boolean(respuestaLocal),
     })
   } catch (fallo) {
+    // Quita el mensaje fallido del historial y devuelve el texto al campo
+    // para que el usuario pueda reintentar sin duplicar la pregunta.
+    const indice = mensajes.value.findIndex((mensaje) => mensaje.id === mensajeUsuario.id)
+    if (indice !== -1) mensajes.value.splice(indice, 1)
+    if (!entrada.value.trim()) entrada.value = texto
     error.value = fallo?.message || 'No se pudo obtener respuesta del asistente.'
   } finally {
     cargando.value = false
@@ -161,9 +185,13 @@ function manejarTecla(event) {
             </span>
             <div class="chat-heading">
               <h2 id="chat-title">Asistente de cine</h2>
-              <span class="chat-badge">
+              <span
+                class="chat-badge"
+                :class="{ 'chat-badge--remota': !infoOllama.esLocal }"
+                :title="detalleOllama"
+              >
                 <span class="badge-dot" aria-hidden="true"></span>
-                IA local · Ollama
+                {{ etiquetaOllama }}
               </span>
             </div>
           </div>
@@ -309,8 +337,8 @@ function manejarTecla(event) {
   line-height: 1.2;
   cursor: pointer;
   box-shadow:
-    0 18px 34px -12px rgba(229, 9, 20, 0.65),
-    0 10px 24px -12px rgba(0, 0, 0, 0.9);
+    0 12px 24px -14px rgba(229, 9, 20, 0.55),
+    0 8px 16px -12px rgba(0, 0, 0, 0.85);
   transition:
     transform var(--transition),
     box-shadow var(--transition),
@@ -321,8 +349,8 @@ function manejarTecla(event) {
   border-color: rgba(255, 200, 200, 0.6);
   transform: translateY(-3px);
   box-shadow:
-    0 22px 40px -12px rgba(229, 9, 20, 0.82),
-    0 12px 28px -12px rgba(0, 0, 0, 0.95);
+    0 14px 26px -14px rgba(229, 9, 20, 0.65),
+    0 8px 18px -12px rgba(0, 0, 0, 0.9);
 }
 
 .chat-fab:active {
@@ -343,7 +371,6 @@ function manejarTecla(event) {
   border-radius: 50%;
   background: #fff;
   border: 2px solid var(--accent-deep);
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
 }
 
 /* ---------- Fondo oscuro ---------- */
@@ -352,8 +379,7 @@ function manejarTecla(event) {
   position: fixed;
   inset: 0;
   z-index: 55;
-  background: rgba(2, 1, 2, 0.62);
-  backdrop-filter: blur(4px);
+  background: rgba(2, 1, 2, 0.76);
 }
 
 .chat-fondo-enter-active,
@@ -384,8 +410,8 @@ function manejarTecla(event) {
   border-radius: var(--radius-xl);
   background: linear-gradient(180deg, #140d0e 0%, #0b0708 100%);
   box-shadow:
-    0 32px 72px -20px rgba(0, 0, 0, 0.96),
-    0 0 0 1px rgba(229, 9, 20, 0.22);
+    0 20px 44px -22px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(229, 9, 20, 0.2);
 }
 
 .chat-panel::before {
@@ -470,6 +496,16 @@ function manejarTecla(event) {
   height: 5px;
   border-radius: 50%;
   background: var(--accent-strong);
+}
+
+.chat-badge--remota {
+  border-color: rgba(255, 196, 92, 0.45);
+  background: rgba(255, 196, 92, 0.12);
+  color: #ffd08a;
+}
+
+.chat-badge--remota .badge-dot {
+  background: #ffc45c;
 }
 
 .chat-cerrar {

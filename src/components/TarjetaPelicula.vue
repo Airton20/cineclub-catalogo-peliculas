@@ -272,7 +272,7 @@ watch(
   overflow: hidden;
   border: 1px solid rgba(229, 9, 20, 0.42);
   border-radius: 999px;
-  background: var(--chip-bg);
+  background: rgba(8, 5, 6, 0.94);
   color: #fff;
   font-size: 0.66rem;
   font-weight: 700;
@@ -280,7 +280,6 @@ watch(
   text-transform: uppercase;
   text-overflow: ellipsis;
   white-space: nowrap;
-  backdrop-filter: blur(8px);
 }
 
 .anio-badge {
@@ -291,12 +290,11 @@ watch(
   padding: 0.22rem 0.5rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 7px;
-  background: rgba(8, 5, 6, 0.82);
+  background: rgba(8, 5, 6, 0.94);
   color: var(--text-h);
   font-size: 0.68rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  backdrop-filter: blur(8px);
 }
 
 .poster-overlay {
@@ -392,7 +390,6 @@ watch(
 
 .star--on {
   color: var(--accent-strong);
-  filter: drop-shadow(0 0 5px rgba(229, 9, 20, 0.5));
 }
 
 .rating-value {

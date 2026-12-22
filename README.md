@@ -14,13 +14,14 @@ La interfaz está íntegramente en español. Los datos del catálogo se guardan 
 - **Modal de ficha completa**: haz clic en cualquier póster (o en la función destacada) para ver la sinopsis completa, calificación y acciones rápidas.
 - **Formulario interactivo**:
   - Validación completa (título, director, año entre `1888` y el año actual, género, calificación y sinopsis).
-  - **Selector interactivo de estrellas (1–5)** con vista previa.
+  - **Selector interactivo de estrellas (1–5)** con vista previa y navegación completa con teclado (flechas, `Home` y `End`).
   - Contador de caracteres para la sinopsis (`0 / 1000`).
-  - Galería de pósters compartidos desde `public/posters/` con indicador de selección.
-  - Botón **«Describir con IA»** para generar la sinopsis automáticamente con Ollama.
-- **Asistente de cine con Ollama (panel lateral)**: chat con historial, chips de **sugerencias rápidas**, indicador de carga, manejo claro de errores y limpieza de conversación.
+  - **Subir póster desde tu dispositivo** (JPG, PNG, WebP, GIF o AVIF) con vista previa, opción de cambiarlo o quitarlo y optimización automática de la imagen.
+- **Función destacada elegible**: el botón **«Poner en destacada»** abre un selector con tus películas para escoger cuál aparece en el encabezado; la elección se recuerda en `localStorage`.
+- **Asistente de cine con Ollama (panel lateral)**: chat con historial, chips de **sugerencias rápidas**, indicador de carga, manejo claro de errores y limpieza de conversación. El asistente conoce el total actualizado de películas (incluidas las eliminaciones), responde con exactitud cuántas hay y cuáles son, indica la mejor calificada (o las empatadas con más estrellas) y el panel muestra si Ollama es **local** o **remoto** según la configuración.
+- **Carga sin dependencias externas**: tipografías del sistema; no se hacen peticiones a Google Fonts al abrir la aplicación.
 - **Notificaciones flotantes (*toast*)**: confirmaciones discretas al crear, actualizar o eliminar películas.
-- **Persistencia local**: guardado automático en `localStorage` (clave `catalogo-peliculas:peliculas`). La primera visita carga 4 películas de ejemplo.
+- **Persistencia local**: guardado automático en `localStorage` (clave `catalogo-peliculas:peliculas`). La primera visita carga 12 películas de ejemplo y los catálogos existentes reciben una vez las 8 nuevas.
 
 ---
 
@@ -35,7 +36,7 @@ Asegúrate de tener instalado:
 - **Git**
 - **Node.js** `>= 20.19.0` o `>= 22.12.0` (recomendado LTS 22+)
 - **npm** (incluido con Node.js)
-- **Ollama** (opcional; solo necesario para el chat IA y el botón *«Describir con IA»*)
+- **Ollama** (opcional; solo necesario para el chat IA)
 
 Comprueba las versiones:
 
@@ -152,13 +153,14 @@ npm run preview
 
 ---
 
-## Pósters compartidos en la red local
+## Pósters desde el dispositivo
 
-Los pósters están en `public/posters/` y Vite los sirve como rutas web (`/posters/matrix.svg`), así que cualquier dispositivo conectado a la red ve las mismas imágenes.
+En el formulario **«Agregar película»** puedes pulsar **«Elegir foto de tu dispositivo»** para subir una imagen desde tu equipo o móvil.
 
-- Para añadir un póster nuevo, copia un archivo `.jpg`, `.jpeg`, `.png`, `.webp`, `.avif`, `.gif` o `.svg` en `public/posters/`.
-- Aparecerá automáticamente en la galería del formulario **«Agregar película»**.
-- Cada navegador mantiene su propio catálogo en `localStorage`.
+- Formatos admitidos: JPG, PNG, WebP, GIF y AVIF (máximo 10 MB).
+- La imagen se redimensiona (máx. 600×900) y se convierte a WebP/JPEG para guardarse optimizada en `localStorage`.
+- Cada navegador mantiene su propio catálogo y sus propias fotos.
+- Las películas de ejemplo siguen usando los pósters SVG de `public/posters/`.
 
 ---
 
@@ -198,10 +200,11 @@ cineclub-catalogo-peliculas/
 │   ├── components/
 │   │   ├── ChatAsistente.vue     # Panel lateral IA con Ollama y sugerencias rápidas
 │   │   ├── Encabezado.vue        # Hero marquesina, KPIs y función destacada
-│   │   ├── FormularioPelicula.vue# Formulario modal, estrellas interactivas y sinopsis IA
+│   │   ├── FormularioPelicula.vue# Formulario modal, estrellas interactivas y subida de póster
 │   │   ├── ListaPeliculas.vue    # Grid responsive y estado vacío con acciones
 │   │   └── TarjetaPelicula.vue   # Tarjeta estilo póster de cine
 │   ├── composables/
+│   │   ├── useBloqueoScroll.js    # Bloqueo compartido de scroll (modales y chat)
 │   │   └── usePeliculas.js       # Modelo, películas de ejemplo, CRUD y localStorage
 │   ├── services/
 │   │   └── ollama.js             # Cliente de /api/chat (directo o vía proxy /ollama)
@@ -214,7 +217,7 @@ cineclub-catalogo-peliculas/
 ├── .gitignore
 ├── index.html
 ├── package.json
-├── vite.config.js                # Puerto 8080, host: true, posters virtuales y proxy /ollama
+├── vite.config.js                # Puerto 8080, host: true y proxy /ollama
 └── README.md
 ```
 
@@ -231,7 +234,7 @@ cineclub-catalogo-peliculas/
 | `genero` | `string` | Género libre con sugerencias (obligatorio, máx. 40 caracteres). |
 | `calificacion` | `number` | Entero de `1` a `5` (obligatorio). |
 | `sinopsis` | `string` | Resumen de la trama (obligatorio, máx. 1000 caracteres). |
-| `poster` | `string` | Ruta web de la imagen (ej. `/posters/matrix.svg`) o cadena vacía. |
+| `poster` | `string` | Imagen en `data:` URL (subida desde el dispositivo) o ruta web de ejemplo (`/posters/matrix.svg`), o cadena vacía. |
 
 ---
 

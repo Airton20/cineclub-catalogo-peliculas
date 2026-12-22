@@ -20,7 +20,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['ver-destacada', 'agregar'])
+const emit = defineEmits(['ver-destacada', 'elegir-destacada'])
 
 const posterError = ref(false)
 
@@ -50,14 +50,6 @@ const mostrarPosterDestacada = computed(
   <header class="cinema-hero">
     <div class="marquee-bar" aria-hidden="true"></div>
     <div class="curtain-glow" aria-hidden="true"></div>
-    <div class="hero-backdrop" aria-hidden="true">
-      <img
-        v-if="mostrarPosterDestacada"
-        :src="peliculaDestacada.poster"
-        alt=""
-        class="hero-backdrop-img"
-      />
-    </div>
 
     <div class="hero-grid">
       <div class="hero-main">
@@ -80,11 +72,21 @@ const mostrarPosterDestacada = computed(
         </div>
 
         <div class="hero-actions">
-          <button type="button" class="btn btn--hero" @click="emit('agregar')">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
+          <button
+            type="button"
+            class="btn btn--hero"
+            :disabled="totalPeliculas === 0"
+            :title="
+              totalPeliculas === 0
+                ? 'Agrega una película para poder destacarla'
+                : 'Elegir una película de tu cartelera como función destacada'
+            "
+            @click="emit('elegir-destacada')"
+          >
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+              <path d="m12 2.4 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.2l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.4z" />
             </svg>
-            Estrenar película
+            Poner en destacada
           </button>
           <button
             v-if="peliculaDestacada"
@@ -200,17 +202,8 @@ const mostrarPosterDestacada = computed(
   background-image: radial-gradient(circle, rgba(255, 215, 215, 0.95) 0 1.8px, rgba(229, 9, 20, 0.55) 2.2px, transparent 3.2px);
   background-size: 22px 11px;
   background-position: center;
-  animation: marquee-pulse 2.6s ease-in-out infinite alternate;
+  opacity: 0.75;
   pointer-events: none;
-}
-
-@keyframes marquee-pulse {
-  from {
-    opacity: 0.45;
-  }
-  to {
-    opacity: 0.92;
-  }
 }
 
 /* Franja lateral carmesí */
@@ -221,7 +214,6 @@ const mostrarPosterDestacada = computed(
   width: 5px;
   z-index: 3;
   background: linear-gradient(180deg, var(--accent-strong) 0%, var(--accent) 55%, var(--accent-deep) 100%);
-  box-shadow: 0 0 18px var(--accent-glow);
 }
 
 /* Resplandor ambiental de telón rojo */
@@ -235,25 +227,6 @@ const mostrarPosterDestacada = computed(
   background: radial-gradient(circle, rgba(229, 9, 20, 0.24) 0%, rgba(150, 6, 14, 0.08) 45%, transparent 72%);
   pointer-events: none;
   z-index: 0;
-}
-
-/* Fondo difuminado del póster destacado */
-.hero-backdrop {
-  position: absolute;
-  inset: 0 0 0 42%;
-  z-index: 0;
-  overflow: hidden;
-  mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.36), transparent 90%);
-  -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.36), transparent 90%);
-  pointer-events: none;
-}
-
-.hero-backdrop-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(22px) saturate(1.15) brightness(0.42);
-  transform: scale(1.12);
 }
 
 .hero-grid {
@@ -288,7 +261,7 @@ const mostrarPosterDestacada = computed(
   border-radius: 11px;
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
   color: #fff;
-  box-shadow: 0 8px 22px -8px rgba(229, 9, 20, 0.7);
+  box-shadow: 0 6px 14px -8px rgba(229, 9, 20, 0.7);
 }
 
 .eyebrow {
@@ -310,12 +283,11 @@ const mostrarPosterDestacada = computed(
 }
 
 h1 {
-  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.75);
+  text-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
 }
 
 .title-accent {
   color: var(--accent-strong);
-  text-shadow: 0 0 26px rgba(229, 9, 20, 0.55);
 }
 
 .subtitle {
@@ -356,8 +328,7 @@ h1 {
   padding: 0.7rem 0.95rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  background: rgba(12, 8, 9, 0.78);
-  backdrop-filter: blur(8px);
+  background: rgba(12, 8, 9, 0.92);
   transition:
     transform var(--transition),
     border-color var(--transition),
@@ -377,7 +348,7 @@ h1 {
 .stat:hover {
   transform: translateY(-2px);
   border-color: var(--accent);
-  box-shadow: 0 12px 24px -16px rgba(229, 9, 20, 0.55);
+  box-shadow: 0 8px 16px -12px rgba(229, 9, 20, 0.55);
 }
 
 .stat dt {
@@ -424,12 +395,11 @@ h1 {
   padding: 0.78rem;
   border: 1px solid rgba(229, 9, 20, 0.36);
   border-radius: var(--radius-lg);
-  background: rgba(12, 7, 8, 0.84);
-  backdrop-filter: blur(12px);
+  background: rgba(12, 7, 8, 0.94);
   color: inherit;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.92);
+  box-shadow: 0 12px 24px -16px rgba(0, 0, 0, 0.9);
   transition:
     transform var(--transition),
     border-color var(--transition),
@@ -485,7 +455,7 @@ h1 {
   bottom: 0.35rem;
   padding: 0.14rem 0.42rem;
   border-radius: 6px;
-  background: rgba(6, 4, 4, 0.86);
+  background: rgba(6, 4, 4, 0.9);
   border: 1px solid rgba(229, 9, 20, 0.45);
   color: #fff;
   font-size: 0.65rem;
@@ -516,18 +486,6 @@ h1 {
   height: 6px;
   border-radius: 50%;
   background: var(--accent-strong);
-  box-shadow: 0 0 8px var(--accent-strong);
-  animation: dot-blink 1.8s ease-in-out infinite;
-}
-
-@keyframes dot-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
 }
 
 .spotlight-title {

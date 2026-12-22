@@ -6,7 +6,7 @@
 :root {
   color-scheme: dark;
 
-  /* Tipografía */
+  /* Tipografía (fuentes del sistema: sin peticiones externas que frenen la carga) */
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-display: 'Cinzel', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
 
@@ -43,14 +43,13 @@
   --success: #45c48c;
   --success-bg: rgba(69, 196, 140, 0.13);
 
-  /* Sombras y atmósferas de sala */
-  --shadow: 0 28px 58px -28px rgba(0, 0, 0, 0.95);
-  --shadow-soft: 0 12px 30px -20px rgba(0, 0, 0, 0.9);
-  --shadow-hover: 0 26px 50px -20px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(229, 9, 20, 0.28), 0 14px 36px -18px rgba(229, 9, 20, 0.32);
+  /* Sombras y atmósferas de sala (suaves para no cargar el render) */
+  --shadow: 0 16px 32px -20px rgba(0, 0, 0, 0.9);
+  --shadow-soft: 0 8px 18px -14px rgba(0, 0, 0, 0.85);
+  --shadow-hover: 0 18px 30px -18px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(229, 9, 20, 0.25);
 
   --hero-bg:
-    radial-gradient(680px 340px at 88% 12%, rgba(229, 9, 20, 0.24), transparent 62%),
-    radial-gradient(560px 280px at 10% 100%, rgba(150, 6, 14, 0.22), transparent 64%),
+    radial-gradient(680px 340px at 88% 12%, rgba(229, 9, 20, 0.22), transparent 62%),
     linear-gradient(135deg, #1b0608 0%, #0e0708 52%, #070505 100%);
   --poster-fallback: linear-gradient(155deg, #2b070b 0%, #160c0d 55%, #090506 100%);
   --chip-bg: rgba(8, 5, 6, 0.84);
@@ -91,28 +90,9 @@ body {
   min-height: 100vh;
   color: var(--text);
   background:
-    radial-gradient(960px 560px at 10% -6%, rgba(229, 9, 20, 0.2), transparent 60%),
-    radial-gradient(840px 500px at 94% 2%, rgba(180, 10, 20, 0.16), transparent 60%),
-    radial-gradient(900px 520px at 50% 108%, rgba(150, 6, 14, 0.15), transparent 62%),
+    radial-gradient(900px 520px at 50% -10%, rgba(229, 9, 20, 0.16), transparent 62%),
     linear-gradient(180deg, #070505 0%, #040303 100%);
-  background-attachment: fixed;
   overflow-x: hidden;
-}
-
-/* Sutil viñeta de proyección cinematográfica */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(circle at 50% 35%, transparent 45%, rgba(0, 0, 0, 0.58) 100%),
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 255, 255, 0.012) 0 1px,
-      transparent 1px 4px
-    );
 }
 
 #app {

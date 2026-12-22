@@ -1,25 +1,51 @@
 const OLLAMA_URL_CONFIGURADA = import.meta.env.VITE_OLLAMA_URL?.trim()
 
+function esHostLocal(hostname) {
+  return ['localhost', '127.0.0.1', '::1', '[::1]'].includes(hostname)
+}
+
 function esOrigenLocal() {
   if (typeof window === 'undefined' || !window.location?.hostname) return true
-  return ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname)
+  return esHostLocal(window.location.hostname)
+}
+
+function esUrlLocal(url) {
+  const texto = String(url ?? '').trim()
+  if (!texto) return true
+  // Una ruta relativa (p. ej. /ollama/api/chat) usa el proxy de Vite hacia 127.0.0.1.
+  if (texto.startsWith('/')) return true
+
+  try {
+    return esHostLocal(new URL(texto).hostname)
+  } catch {
+    return false
+  }
 }
 
 // En localhost se llama directo a Ollama; desde otros orígenes (p. ej. la IP de
 // la red local) se usa el proxy /ollama de Vite (vite.config.js), que reenvía a
 // Ollama en 127.0.0.1. Así no hace falta exponer Ollama ni configurar CORS.
-const USA_PROXY = !OLLAMA_URL_CONFIGURADA && !esOrigenLocal()
+const ORIGEN_LOCAL = esOrigenLocal()
+const USA_PROXY = !OLLAMA_URL_CONFIGURADA && !ORIGEN_LOCAL
 const OLLAMA_CHAT_URL =
   OLLAMA_URL_CONFIGURADA ||
-  (esOrigenLocal() ? 'http://localhost:11434/api/chat' : '/ollama/api/chat')
+  (ORIGEN_LOCAL ? 'http://localhost:11434/api/chat' : '/ollama/api/chat')
 const OLLAMA_MODEL = import.meta.env.VITE_OLLAMA_MODEL?.trim() || 'qwen2.5-coder:1.5b'
+// Si no se configuró VITE_OLLAMA_URL, siempre es local (localhost o proxy de Vite).
+const OLLAMA_ES_LOCAL = OLLAMA_URL_CONFIGURADA ? esUrlLocal(OLLAMA_URL_CONFIGURADA) : true
 const TIEMPO_MAXIMO_MS = 120_000
+
+function obtenerInfoOllama() {
+  return {
+    esLocal: OLLAMA_ES_LOCAL,
+    usaProxy: USA_PROXY,
+    modelo: OLLAMA_MODEL,
+    url: OLLAMA_CHAT_URL,
+  }
+}
 
 const SYSTEM_PROMPT =
   'Eres un asistente experto en cine. Recomienda películas basándote en el catálogo del usuario y responde en español'
-
-const SYSTEM_PROMPT_SINOPSIS =
-  'Eres un asistente experto en cine y redactas sinopsis breves en español.'
 
 function formatearCatalogo(catalogo) {
   if (!Array.isArray(catalogo) || catalogo.length === 0) {
@@ -36,6 +62,122 @@ function formatearCatalogo(catalogo) {
   })
 
   return `CATÁLOGO DEL USUARIO:\n${lineas.join('\n')}`
+}
+
+function analizarCatalogo(catalogo) {
+  const lista = Array.isArray(catalogo) ? catalogo.filter(Boolean) : []
+  const total = lista.length
+  const max = total
+    ? Math.max(...lista.map((pelicula) => Number(pelicula.calificacion) || 0))
+    : 0
+  const mejores = total
+    ? lista.filter((pelicula) => (Number(pelicula.calificacion) || 0) === max)
+    : []
+
+  return { lista, total, max, mejores }
+}
+
+function nombresPeliculas(lista) {
+  return lista.map((pelicula) => `«${pelicula.titulo}»`).join(', ')
+}
+
+function formatearResumen(catalogo) {
+  const { lista, total, max, mejores } = analizarCatalogo(catalogo)
+  if (!total) return 'RESUMEN ACTUAL: 0 películas en el catálogo.'
+
+  const listado = lista
+    .map((pelicula) => `«${pelicula.titulo}» (${pelicula.anio}, ${pelicula.calificacion}/5)`)
+    .join('; ')
+
+  let mejor
+  if (max === 5) {
+    mejor =
+      mejores.length > 1
+        ? `Hay ${mejores.length} películas con 5 estrellas (las mejores calificadas): ${nombresPeliculas(mejores)}.`
+        : `La mejor calificada es ${nombresPeliculas(mejores)} con 5 estrellas.`
+  } else {
+    mejor =
+      mejores.length > 1
+        ? `Ninguna tiene 5 estrellas; las mejor calificadas tienen ${max}/5: ${nombresPeliculas(mejores)}.`
+        : `Ninguna tiene 5 estrellas; la mejor calificada es ${nombresPeliculas(mejores)} con ${max}/5.`
+  }
+
+  return [
+    'RESUMEN ACTUAL:',
+    `- Total: ${total} ${total === 1 ? 'película' : 'películas'}.`,
+    `- Películas: ${listado}.`,
+    `- Mejor calificación: ${mejor}`,
+  ].join('\n')
+}
+
+function normalizarConsulta(texto) {
+  return String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
+/**
+ * Responde localmente consultas sencillas sobre el catálogo (conteo, listado y
+ * mejor calificación) para que el resultado sea exacto y se actualice al
+ * instante cuando se agregan o eliminan películas. Devuelve null si la
+ * consulta debe ir al modelo de Ollama.
+ */
+function responderConsultaCatalogo(texto, catalogo) {
+  const consulta = normalizarConsulta(texto)
+  if (!consulta) return null
+
+  const { lista, total, max, mejores } = analizarCatalogo(catalogo)
+
+  const preguntaMejor =
+    /\b(mejor|mejores|calificacion|calificada|calificadas|estrellas?|puntuacion|puntaje)\b/.test(consulta) &&
+    /\b(pelicula|peliculas|tengo|hay|cartelera|catalogo|mejor|mejores|calificada|calificadas|estrellas?|tiene)\b/.test(
+      consulta,
+    )
+
+  if (preguntaMejor) {
+    if (!total) {
+      return 'No tienes películas en tu cartelera (0 películas), así que no hay ninguna calificada.'
+    }
+
+    const mencionada = lista.find((pelicula) =>
+      consulta.includes(normalizarConsulta(pelicula.titulo)),
+    )
+    if (
+      mencionada &&
+      /\b(estrellas?|calificacion|puntuacion|puntaje)\b/.test(consulta) &&
+      !/\b(mejor|mejores)\b/.test(consulta)
+    ) {
+      return `«${mencionada.titulo}» tiene ${mencionada.calificacion}/5 estrellas.`
+    }
+
+    if (max === 5) {
+      return mejores.length > 1
+        ? `Hay ${mejores.length} películas con 5 estrellas: ${nombresPeliculas(mejores)}. Son las mejores calificadas de tu cartelera.`
+        : `${nombresPeliculas(mejores)} es la mejor calificada de tu cartelera con 5 estrellas.`
+    }
+
+    return mejores.length > 1
+      ? `Ninguna de tus ${total} películas tiene 5 estrellas. Las mejor calificadas tienen ${max}/5: ${nombresPeliculas(mejores)}.`
+      : `Ninguna de tus ${total} películas tiene 5 estrellas. La mejor calificada es ${nombresPeliculas(mejores)} con ${max}/5.`
+  }
+
+  const preguntaCantidad =
+    /\b(cuantas?|cuantos|total|numero)\b/.test(consulta) &&
+    /\b(peliculas?|tengo|hay|cartelera|catalogo)\b/.test(consulta)
+
+  const preguntaListado =
+    /\b(peliculas?|cartelera|catalogo)\b/.test(consulta) &&
+    /\b(que|cuales|lista|listar|listame|dime|muestra|muestrame|tengo|hay)\b/.test(consulta) &&
+    !/\b(mejor|mejores|estrellas?|calificacion|recomienda|genero)\b/.test(consulta)
+
+  if (preguntaCantidad || preguntaListado) {
+    if (!total) return 'No tienes películas en tu cartelera (0 películas).'
+    return `Tienes ${total} ${total === 1 ? 'película' : 'películas'}: ${nombresPeliculas(lista)}.`
+  }
+
+  return null
 }
 
 function origenActual() {
@@ -64,15 +206,19 @@ function mensajeErrorConexion() {
 }
 
 function construirMensajes(historial, catalogo) {
-  const tieneCatalogo = Array.isArray(catalogo) && catalogo.length > 0
-  const reglas = tieneCatalogo
-    ? 'Reglas: responde en máximo 3 frases cuando recomiendes. Recomienda solo películas que aparezcan en el catálogo y cita el título y el año.'
-    : 'Reglas: el catálogo está vacío; indícalo brevemente y sugiere al usuario agregar películas.'
+  const lista = Array.isArray(catalogo) ? catalogo : []
+  const reglas = [
+    'Usa exclusivamente el RESUMEN ACTUAL y el CATÁLOGO DEL USUARIO para responder sobre la cartelera.',
+    `Modelo de IA en uso: ${OLLAMA_MODEL}.`,
+    'Si te preguntan cuántas películas hay, responde con el total exacto y enumera sus títulos. Si te preguntan cuál es la mejor calificada o por las estrellas, respeta el apartado «Mejor calificación»: si hay varias con 5 estrellas dilo y nómbralas; si ninguna tiene 5 estrellas, indica las de mayor calificación. Si te preguntan qué modelo, versión o IA eres, responde exactamente con el modelo indicado.',
+    'Si te piden recomendaciones o un listado, usa solo las películas del catálogo actual y cita el título y el año. Responde en máximo 3 frases cuando recomiendes.',
+    'Si en mensajes anteriores se mencionó otro total, modelo o calificación, ignóralo y usa siempre los datos actuales.',
+  ].join(' ')
 
   const mensajes = [
     {
       role: 'system',
-      content: `${SYSTEM_PROMPT}\n\n${formatearCatalogo(catalogo)}\n\n${reglas}`,
+      content: `${SYSTEM_PROMPT}\n\n${formatearResumen(lista)}\n\n${formatearCatalogo(lista)}\n\n${reglas}`,
     },
   ]
 
@@ -157,45 +303,4 @@ async function preguntarAsistente({ historial = [], catalogo = [] } = {}) {
   return chatOllama(construirMensajes(historial, catalogo))
 }
 
-function limpiarSinopsis(texto) {
-  return texto
-    .replace(/^sinopsis\s*:\s*/i, '')
-    .replace(/^["'«“]+|["'»”]+$/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 1000)
-}
-
-/**
- * Genera una sinopsis corta a partir del título y el año.
- */
-async function describirPelicula({ titulo, anio }) {
-  const tituloLimpio = String(titulo ?? '').trim()
-  const anioNumerico = Number(anio)
-
-  if (!tituloLimpio) {
-    throw new Error('Escribe el título antes de pedir una sinopsis a la IA.')
-  }
-  if (!Number.isInteger(anioNumerico)) {
-    throw new Error('Indica un año válido antes de pedir una sinopsis a la IA.')
-  }
-
-  const contenido = await chatOllama([
-    { role: 'system', content: SYSTEM_PROMPT_SINOPSIS },
-    {
-      role: 'user',
-      content:
-        `Escribe una sinopsis breve en español (entre 2 y 3 frases, máximo 45 palabras) para la película ` +
-        `«${tituloLimpio}» (${anioNumerico}). Describe la premisa sin destripar el final, sin empezar con ` +
-        `el título y sin etiquetas. Si no conoces la película, propone una sinopsis coherente con el título y el año.`,
-    },
-  ])
-
-  const sinopsis = limpiarSinopsis(contenido)
-  if (!sinopsis) {
-    throw new Error('Ollama devolvió una sinopsis vacía. Inténtalo de nuevo.')
-  }
-  return sinopsis
-}
-
-export { describirPelicula, preguntarAsistente }
+export { obtenerInfoOllama, preguntarAsistente, responderConsultaCatalogo }

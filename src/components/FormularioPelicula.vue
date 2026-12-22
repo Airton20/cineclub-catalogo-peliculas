@@ -1,8 +1,6 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
-import postersDisponibles from 'virtual:posters'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { ANIO_MINIMO, anioMaximoPelicula } from '../composables/usePeliculas'
-import { describirPelicula } from '../services/ollama'
 
 const props = defineProps({
   pelicula: {
@@ -53,11 +51,10 @@ const crearFormularioVacio = () => ({
 const form = reactive(crearFormularioVacio())
 const errors = reactive({})
 const submitted = ref(false)
-const generandoSinopsis = ref(false)
-const errorIa = ref('')
 const hoverEstrella = ref(0)
-
-let solicitudIa = 0
+const starPickerRef = ref(null)
+const inputArchivo = ref(null)
+const procesandoFoto = ref(false)
 
 const esEdicion = computed(() => Boolean(props.pelicula))
 
@@ -67,14 +64,6 @@ const etiquetaCalificacionActual = computed(
   () => etiquetasCalificacion[calificacionActiva.value] || 'Selecciona de 1 a 5 estrellas',
 )
 
-const puedeDescribirConIa = computed(() => {
-  if (!form.titulo.trim()) return false
-  if (form.anio === '' || form.anio === null) return false
-
-  const anio = Number(form.anio)
-  return Number.isInteger(anio) && anio >= ANIO_MINIMO && anio <= anioMaximo
-})
-
 function clearErrors() {
   Object.keys(errors).forEach((key) => {
     delete errors[key]
@@ -82,23 +71,77 @@ function clearErrors() {
 }
 
 function esPosterValido(texto) {
-  return (
-    /^data:image\/[a-z0-9.+-]+;base64,/i.test(texto) ||
-    /^\/posters\/[^?#]+$/i.test(texto) ||
-    /^https?:\/\//i.test(texto)
-  )
+  return /^data:image\/[a-z0-9.+-]+;base64,/i.test(texto)
 }
 
-function nombrePoster(ruta) {
-  const archivo = ruta.split('/').pop() ?? ruta
-  const sinExtension = archivo.replace(/\.[^.]+$/, '')
-  const texto = decodeURIComponent(sinExtension).replace(/[-_]+/g, ' ').trim()
-  return texto.charAt(0).toUpperCase() + texto.slice(1)
+function leerArchivoComoDataUrl(archivo) {
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader()
+    lector.onload = () => resolve(String(lector.result ?? ''))
+    lector.onerror = () => reject(new Error('No se pudo leer la imagen.'))
+    lector.readAsDataURL(archivo)
+  })
 }
 
-function seleccionarPoster(ruta) {
-  form.poster = ruta
+function cargarImagen(src) {
+  return new Promise((resolve, reject) => {
+    const imagen = new Image()
+    imagen.onload = () => resolve(imagen)
+    imagen.onerror = () => reject(new Error('El archivo no es una imagen válida.'))
+    imagen.src = src
+  })
+}
+
+async function optimizarImagen(archivo) {
+  const dataUrl = await leerArchivoComoDataUrl(archivo)
+  const imagen = await cargarImagen(dataUrl)
+
+  const maxAncho = 600
+  const maxAlto = 900
+  const escala = Math.min(1, maxAncho / imagen.naturalWidth, maxAlto / imagen.naturalHeight)
+  const ancho = Math.max(1, Math.round(imagen.naturalWidth * escala))
+  const alto = Math.max(1, Math.round(imagen.naturalHeight * escala))
+
+  const canvas = document.createElement('canvas')
+  canvas.width = ancho
+  canvas.height = alto
+  const contexto = canvas.getContext('2d')
+  if (!contexto) return dataUrl
+
+  contexto.drawImage(imagen, 0, 0, ancho, alto)
+  const webp = canvas.toDataURL('image/webp', 0.82)
+  return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.82)
+}
+
+function abrirSelectorArchivo() {
+  inputArchivo.value?.click()
+}
+
+async function handleArchivoPoster(event) {
+  const archivo = event.target.files?.[0]
+  event.target.value = ''
+  if (!archivo) return
+
   delete errors.poster
+
+  if (!archivo.type.startsWith('image/')) {
+    errors.poster = 'Selecciona un archivo de imagen válido.'
+    return
+  }
+  if (archivo.size > 10 * 1024 * 1024) {
+    errors.poster = 'La imagen no puede superar los 10 MB.'
+    return
+  }
+
+  procesandoFoto.value = true
+  try {
+    form.poster = await optimizarImagen(archivo)
+    if (submitted.value) validate()
+  } catch (fallo) {
+    errors.poster = fallo?.message || 'No se pudo cargar la imagen. Inténtalo de nuevo.'
+  } finally {
+    procesandoFoto.value = false
+  }
 }
 
 function quitarPoster() {
@@ -110,6 +153,31 @@ function seleccionarCalificacion(valor) {
   form.calificacion = valor
   delete errors.calificacion
   if (submitted.value) validate()
+}
+
+const teclasCalificacion = new Set(['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'])
+
+function manejarTeclaCalificacion(event) {
+  if (!teclasCalificacion.has(event.key)) return
+  event.preventDefault()
+
+  const actual = Number(form.calificacion) || 1
+  let siguiente = actual
+
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    siguiente = actual >= 5 ? 1 : actual + 1
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    siguiente = actual <= 1 ? 5 : actual - 1
+  } else if (event.key === 'Home') {
+    siguiente = 1
+  } else if (event.key === 'End') {
+    siguiente = 5
+  }
+
+  seleccionarCalificacion(siguiente)
+  nextTick(() => {
+    starPickerRef.value?.querySelector(`[data-valor="${siguiente}"]`)?.focus()
+  })
 }
 
 function validate() {
@@ -192,44 +260,19 @@ function handleSubmit() {
 }
 
 function handleInput() {
-  if (errorIa.value) errorIa.value = ''
   if (submitted.value) validate()
 }
 
 function handleCancel() {
   submitted.value = false
   clearErrors()
-  errorIa.value = ''
   emit('cancelar')
-}
-
-async function handleDescribirIa() {
-  if (generandoSinopsis.value || !puedeDescribirConIa.value) return
-
-  const solicitud = ++solicitudIa
-  generandoSinopsis.value = true
-  errorIa.value = ''
-
-  try {
-    const sinopsis = await describirPelicula({ titulo: form.titulo, anio: form.anio })
-    if (solicitud !== solicitudIa) return
-
-    form.sinopsis = sinopsis
-    if (submitted.value) validate()
-  } catch (fallo) {
-    if (solicitud !== solicitudIa) return
-    errorIa.value = fallo?.message || 'No se pudo generar la sinopsis con IA.'
-  } finally {
-    if (solicitud === solicitudIa) generandoSinopsis.value = false
-  }
 }
 
 watch(
   () => props.pelicula,
   (pelicula) => {
-    solicitudIa += 1
-    generandoSinopsis.value = false
-    errorIa.value = ''
+    procesandoFoto.value = false
     hoverEstrella.value = 0
     submitted.value = false
     clearErrors()
@@ -324,10 +367,12 @@ watch(
       <div class="field" :class="{ 'field--invalid': errors.calificacion }">
         <label id="pelicula-calificacion-label">Calificación <span class="required">*</span></label>
         <div
+          ref="starPickerRef"
           class="star-picker"
           role="radiogroup"
           aria-labelledby="pelicula-calificacion-label"
           @mouseleave="hoverEstrella = 0"
+          @keydown="manejarTeclaCalificacion"
         >
           <button
             v-for="valor in 5"
@@ -336,6 +381,8 @@ watch(
             role="radio"
             class="star-btn"
             :class="{ 'star-btn--on': valor <= calificacionActiva }"
+            :data-valor="valor"
+            :tabindex="(Number(form.calificacion) || 1) === valor ? 0 : -1"
             :aria-checked="Number(form.calificacion) === valor"
             :aria-label="etiquetasCalificacion[valor]"
             @mouseenter="hoverEstrella = valor"
@@ -357,36 +404,7 @@ watch(
       <div class="field field--full" :class="{ 'field--invalid': errors.sinopsis }">
         <div class="field-head">
           <label for="pelicula-sinopsis">Sinopsis <span class="required">*</span></label>
-          <div class="field-head-right">
-            <span class="char-count" aria-live="polite">{{ form.sinopsis.length }} / 1000</span>
-            <button
-              type="button"
-              class="btn btn--ghost btn--sm btn-ia"
-              :disabled="generandoSinopsis || !puedeDescribirConIa"
-              :title="
-                puedeDescribirConIa
-                  ? 'Genera una sinopsis breve con Ollama a partir del título y el año'
-                  : 'Completa el título y un año válido para usar la IA'
-              "
-              @click="handleDescribirIa"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="14"
-                height="14"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.9"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 3l1.7 4.8L18.5 9.5l-4.8 1.7L12 16l-1.7-4.8L5.5 9.5l4.8-1.7L12 3z" />
-                <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
-              </svg>
-              {{ generandoSinopsis ? 'Generando…' : 'Describir con IA' }}
-            </button>
-          </div>
+          <span class="char-count" aria-live="polite">{{ form.sinopsis.length }} / 1000</span>
         </div>
         <textarea
           id="pelicula-sinopsis"
@@ -398,13 +416,6 @@ watch(
           :aria-describedby="errors.sinopsis ? 'error-sinopsis' : undefined"
         ></textarea>
         <p v-if="errors.sinopsis" id="error-sinopsis" class="error">{{ errors.sinopsis }}</p>
-        <p v-if="errorIa" class="error error--ia" role="alert">{{ errorIa }}</p>
-        <p v-else-if="generandoSinopsis" class="ia-hint" role="status">
-          Ollama está redactando una sinopsis breve…
-        </p>
-        <p v-else-if="!puedeDescribirConIa" class="ia-hint">
-          Completa el título y un año válido para generar la sinopsis con IA.
-        </p>
       </div>
 
       <div class="field field--full" :class="{ 'field--invalid': errors.poster }">
@@ -416,41 +427,45 @@ watch(
             class="btn btn--ghost btn--sm"
             @click="quitarPoster"
           >
-            Quitar póster
+            Quitar foto
           </button>
         </div>
-        <div
-          v-if="postersDisponibles.length"
-          class="poster-galeria"
-          role="group"
-          aria-labelledby="pelicula-poster-label"
-        >
-          <button
-            v-for="poster in postersDisponibles"
-            :key="poster"
-            type="button"
-            class="poster-opcion"
-            :class="{ 'poster-opcion--activa': form.poster === poster }"
-            :aria-pressed="form.poster === poster"
-            @click="seleccionarPoster(poster)"
-          >
-            <span class="poster-thumb">
-              <img :src="poster" alt="" loading="lazy" />
-              <span v-if="form.poster === poster" class="poster-check" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m5 12 5 5L20 7" />
-                </svg>
-              </span>
-            </span>
-            <span class="poster-opcion-nombre">{{ nombrePoster(poster) }}</span>
-          </button>
+        <div class="poster-uploader">
+          <div v-if="form.poster" class="poster-preview">
+            <img :src="form.poster" alt="Vista previa del póster seleccionado" />
+          </div>
+          <div class="poster-uploader-acciones">
+            <button
+              type="button"
+              class="btn btn--ghost"
+              :disabled="procesandoFoto"
+              @click="abrirSelectorArchivo"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 16V4M7 9l5-5 5 5" />
+                <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+              </svg>
+              {{
+                procesandoFoto
+                  ? 'Procesando imagen…'
+                  : form.poster
+                    ? 'Cambiar foto'
+                    : 'Elegir foto de tu dispositivo'
+              }}
+            </button>
+            <p class="field-hint">
+              JPG, PNG, WebP, GIF o AVIF (máx. 10 MB). La imagen se optimiza y se guarda en este navegador.
+            </p>
+            <input
+              ref="inputArchivo"
+              type="file"
+              accept="image/*"
+              class="sr-only"
+              aria-labelledby="pelicula-poster-label"
+              @change="handleArchivoPoster"
+            />
+          </div>
         </div>
-        <p v-else class="ia-hint">
-          No hay pósters en la carpeta <code>public/posters</code>.
-        </p>
-        <p class="ia-hint">
-          Imágenes compartidas de <code>public/posters</code>: visibles desde cualquier equipo en la red.
-        </p>
         <p v-if="errors.poster" id="error-poster" class="error">{{ errors.poster }}</p>
       </div>
     </div>
@@ -487,12 +502,6 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: 0.45rem;
-}
-
-.field-head-right {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
 }
 
 .char-count {
@@ -538,7 +547,6 @@ watch(
 .star-btn:hover,
 .star-btn--on {
   color: var(--accent-strong);
-  filter: drop-shadow(0 0 6px rgba(229, 9, 20, 0.55));
 }
 
 .star-btn:hover {
@@ -557,19 +565,6 @@ watch(
   color: var(--text-soft);
 }
 
-.btn-ia {
-  color: var(--highlight-soft);
-  border-color: var(--accent-border);
-  background-color: var(--accent-bg);
-  background-image: none;
-}
-
-.btn-ia:hover:not(:disabled) {
-  background-color: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
 .form-actions {
   display: flex;
   flex-wrap: wrap;
@@ -581,114 +576,51 @@ watch(
   flex: 1 1 auto;
 }
 
-.error--ia {
-  padding: 0.55rem 0.7rem;
-  border-radius: var(--radius-sm);
-  border-left: 3px solid var(--danger);
-  background: var(--danger-bg);
-}
-
-.ia-hint {
+.field-hint {
   font-size: 0.75rem;
   line-height: 1.45;
   color: var(--text-soft);
-}
-
-.ia-hint code {
-  padding: 0.08rem 0.34rem;
-  border-radius: 5px;
-  background: var(--accent-bg);
-  color: var(--highlight-soft);
-  font-size: 0.71rem;
 }
 
 .required {
   color: var(--accent-strong);
 }
 
-.poster-galeria {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 0.65rem;
-  max-height: 280px;
-  padding: 0.65rem;
-  overflow-y: auto;
+.poster-uploader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 0.8rem;
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-md);
   background: rgba(6, 4, 5, 0.75);
 }
 
-.poster-opcion {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.32rem;
-  border: 2px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--surface-elevated);
-  color: var(--text-soft);
-  font-size: 0.68rem;
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-  transition:
-    border-color var(--transition),
-    transform var(--transition),
-    background-color var(--transition),
-    box-shadow var(--transition);
-}
-
-.poster-thumb {
-  position: relative;
-  display: block;
+.poster-preview {
+  flex: none;
+  width: 108px;
+  aspect-ratio: 2 / 3;
   overflow: hidden;
-  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--poster-fallback);
 }
 
-.poster-opcion img {
+.poster-preview img {
   display: block;
   width: 100%;
-  aspect-ratio: 2 / 3;
+  height: 100%;
   object-fit: cover;
 }
 
-.poster-check {
-  position: absolute;
-  top: 0.3rem;
-  right: 0.3rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
-}
-
-.poster-opcion-nombre {
-  overflow: hidden;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.poster-opcion:hover {
-  border-color: var(--accent-border);
-  transform: translateY(-2px);
-}
-
-.poster-opcion:focus-visible {
-  outline: 3px solid var(--accent-border);
-  outline-offset: 2px;
-}
-
-.poster-opcion--activa {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  color: var(--text-h);
-  box-shadow: 0 0 18px -6px var(--accent-glow);
+.poster-uploader-acciones {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
 @media (max-width: 560px) {

@@ -84,7 +84,6 @@ const emit = defineEmits(['ver', 'editar', 'eliminar', 'limpiar-filtros', 'agreg
   border: 1px solid var(--accent-border);
   background: var(--accent-bg);
   color: var(--accent-strong);
-  box-shadow: 0 0 28px -8px var(--accent-glow);
 }
 
 .vacio-titulo {

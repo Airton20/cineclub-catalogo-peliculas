@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Póster de El viaje de Chihiro">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1420"/>
+      <stop offset="1" stop-color="#040305"/>
+    </linearGradient>
+    <radialGradient id="brillo" cx="50%" cy="38%" r="58%">
+      <stop offset="0" stop-color="#ff4d5a" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#ff4d5a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#fondo)"/>
+  <rect width="400" height="600" fill="url(#brillo)"/>
+  <g opacity="0.6">
+    <circle cx="200" cy="190" r="66" fill="none" stroke="#ff8f8f" stroke-width="2"/>
+    <circle cx="200" cy="190" r="42" fill="#d90429" opacity="0.25"/>
+    <path d="M140 210c30-26 60-26 120 0" fill="none" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/>
+    <path d="M148 150l24 18M252 150l-24 18" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <text x="200" y="362" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="42" font-weight="700" letter-spacing="2" fill="#fff">EL VIAJE</text>
+  <text x="200" y="408" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="42" font-weight="700" letter-spacing="2" fill="#fff">DE CHIHIRO</text>
+  <rect x="112" y="432" width="176" height="2" fill="#d90429"/>
+  <text x="200" y="466" text-anchor="middle" font-family="system-ui, sans-serif" font-size="15" letter-spacing="4" fill="#ff8f8f">2001 · ANIMACIÓN</text>
+  <text x="200" y="498" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" letter-spacing="2" fill="#9a8d83">HAYAO MIYAZAKI</text>
+  <rect x="40" y="548" width="320" height="1" fill="#d90429" opacity="0.75"/>
+  <g fill="#d90429" opacity="0.7">
+    <rect x="40" y="560" width="44" height="8" rx="2"/><rect x="96" y="560" width="44" height="8" rx="2"/>
+    <rect x="152" y="560" width="44" height="8" rx="2"/><rect x="208" y="560" width="44" height="8" rx="2"/>
+    <rect x="264" y="560" width="44" height="8" rx="2"/><rect x="320" y="560" width="40" height="8" rx="2"/>
+  </g>
+</svg>

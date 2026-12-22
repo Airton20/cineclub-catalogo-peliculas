@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Póster de Parásitos">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#121a12"/>
+      <stop offset="1" stop-color="#040403"/>
+    </linearGradient>
+    <radialGradient id="brillo" cx="50%" cy="38%" r="58%">
+      <stop offset="0" stop-color="#d90429" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#d90429" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#fondo)"/>
+  <rect width="400" height="600" fill="url(#brillo)"/>
+  <g opacity="0.65">
+    <path d="M110 250h180M110 220h180M110 190h180" stroke="#ff8f8f" stroke-width="1.5" opacity="0.5"/>
+    <path d="M200 120v150" stroke="#ff4d5a" stroke-width="2"/>
+    <circle cx="176" cy="160" r="16" fill="none" stroke="#ffd166" stroke-width="2"/>
+    <circle cx="224" cy="160" r="16" fill="none" stroke="#ffd166" stroke-width="2"/>
+  </g>
+  <text x="200" y="410" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="54" font-weight="700" letter-spacing="3" fill="#fff">PARÁSITOS</text>
+  <rect x="112" y="434" width="176" height="2" fill="#d90429"/>
+  <text x="200" y="468" text-anchor="middle" font-family="system-ui, sans-serif" font-size="15" letter-spacing="4" fill="#ff8f8f">2019 · THRILLER</text>
+  <text x="200" y="500" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" letter-spacing="2" fill="#9a8d83">BONG JOON-HO</text>
+  <rect x="40" y="548" width="320" height="1" fill="#d90429" opacity="0.75"/>
+  <g fill="#d90429" opacity="0.7">
+    <rect x="40" y="560" width="44" height="8" rx="2"/><rect x="96" y="560" width="44" height="8" rx="2"/>
+    <rect x="152" y="560" width="44" height="8" rx="2"/><rect x="208" y="560" width="44" height="8" rx="2"/>
+    <rect x="264" y="560" width="44" height="8" rx="2"/><rect x="320" y="560" width="40" height="8" rx="2"/>
+  </g>
+</svg>
